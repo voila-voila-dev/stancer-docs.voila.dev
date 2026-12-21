@@ -4,6 +4,8 @@ import type { Locale } from "#/i18n/locales";
 export interface SiteMessages {
 	/** The name of the site in a page title: "Premier paiement · stancer-docs". */
 	siteName: string;
+	/** The wordmark in two parts: the second is drawn in the accent colour. */
+	wordmark: readonly [string, string];
 	/** The home page's title and description. */
 	homeTitle: string;
 	homeAria: string;
@@ -61,6 +63,7 @@ export interface SiteMessages {
 
 const fr: SiteMessages = {
 	siteName: "stancer-docs",
+	wordmark: ["stancer", "-docs"],
 	homeTitle: "Documentation développeur Stancer (non officielle)",
 	homeAria: "Accueil de stancer-docs",
 	brandBy: "par voila.dev",
@@ -116,6 +119,7 @@ const fr: SiteMessages = {
 
 const en: SiteMessages = {
 	siteName: "stancer-docs",
+	wordmark: ["stancer", "-docs"],
 	homeTitle: "Stancer developer documentation (unofficial)",
 	homeAria: "stancer-docs home",
 	brandBy: "by voila.dev",

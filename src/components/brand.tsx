@@ -3,19 +3,22 @@ import { DocsLink } from "@voila.dev/ui-platform/docs";
 import { type Locale, localizedPath } from "#/i18n/locales";
 import { siteMessages } from "#/i18n/messages";
 
-/** The site's own text wordmark: no logo, nothing of the documented product's identity. */
+/** The site's own mark: the `{ }` tile and the stancer-docs wordmark, never the documented product's identity. */
 export function Brand({ locale }: { locale: Locale }) {
 	const messages = siteMessages[locale];
+	const [head, tail] = messages.wordmark;
 	return (
 		<DocsLink
 			href={localizedPath(locale, "/")}
 			aria-label={messages.homeAria}
-			className="flex items-baseline gap-2"
+			className="flex items-center gap-2.5"
 		>
+			<img src="/favicon.svg" alt="" width={24} height={24} className="size-6 rounded-md" />
 			<span className="font-mono font-semibold text-foreground text-sm tracking-tight">
-				{messages.siteName}
+				{head}
+				<span className="text-brand">{tail}</span>
 			</span>
-			<span className="text-muted-foreground text-xs">{messages.brandBy}</span>
+			<span className="hidden text-muted-foreground text-xs sm:inline">{messages.brandBy}</span>
 		</DocsLink>
 	);
 }
