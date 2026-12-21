@@ -1,0 +1,68 @@
+---
+title: Choisir son intégration
+sidebarTitle: Choisir son intégration
+description: Lien, redirection, iframe ou module CMS, selon l’endroit où le payeur saisit sa carte et le code que vous voulez écrire.
+sources:
+  - label: "Mise en place des services"
+    href: https://docs.stancer.com/fr/GetStarted.html
+  - label: "FAQ partenaire"
+    href: https://docs.stancer.com/fr/api-partner/FAQ.html
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<IntegrationScreens caption="Dans les trois cas, Stancer affiche le formulaire : le numéro de carte ne passe pas par votre serveur." />
+
+## Comparer
+
+| Intégration | Votre travail | Le payeur paie |
+| --- | --- | --- |
+| Lien de paiement | Aucun code | Depuis un SMS ou un e-mail |
+| Module CMS | Installer un module | Dans votre boutique |
+| [Redirection](/guides/card-payment) | Moins d'une journée | Sur `payment.stancer.com` |
+| [Iframe](/guides/iframe) | Plus de code, dans la page aussi | Sans quitter votre site |
+
+<Tip title="Vous hésitez ?">
+Commencez par la redirection. L'iframe utilise la même requête et la même `url` : vous pourrez changer plus tard.
+</Tip>
+
+## Vous n'avez pas de site
+
+Créez un lien dans votre Espace Client, avec le montant, puis envoyez-le au payeur.
+
+## Vous avez un CMS
+
+Installez le module :
+
+- [PrestaShop](https://docs.stancer.com/fr/CMS/PrestaShop.html)
+- [WooCommerce](https://docs.stancer.com/fr/CMS/WooCommerce.html)
+- [Magento](https://docs.stancer.com/fr/CMS/Magento.html)
+- [Odoo](https://docs.stancer.com/fr/CMS/Odoo.html)
+
+## Vous voulez votre propre formulaire
+
+C'est le mode « Full API » : les numéros de carte passent par vos serveurs. Vous devez alors respecter les règles PCI DSS, avec une certification au-delà d'un certain volume.
+
+## Choisir le moyen de paiement
+
+| Besoin | Guide |
+| --- | --- |
+| Un achat en ligne | [Paiement par carte](/guides/card-payment) |
+| Débiter à l'expédition | [Capture différée](/guides/capture) |
+| Un abonnement par carte | [Carte enregistrée](/guides/saved-card) |
+| Un abonnement par compte bancaire | [Prélèvement SEPA](/guides/sepa-direct-debit) |
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Premier paiement" icon="card" href="/quickstart">
+    Un paiement de test en quatre étapes.
+  </Card>
+  <Card title="Paiement par carte" icon="card" href="/guides/card-payment">
+    Redirigez vers une page de paiement prête à l’emploi.
+  </Card>
+  <Card title="Iframe" icon="browser" href="/guides/iframe">
+    Gardez le payeur sur votre site.
+  </Card>
+</CardGroup>

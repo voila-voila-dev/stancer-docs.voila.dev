@@ -1,0 +1,92 @@
+---
+title: Keys and environments
+sidebarTitle: Keys and environments
+description: The key you send selects the environment, test or live. The API address stays the same.
+sources:
+  - label: "API, key concepts"
+    href: https://docs.stancer.com/en/API.html#key-concepts
+  - label: "Get started"
+    href: https://docs.stancer.com/en/GetStarted.html
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: "Security and compliance"
+    href: https://docs.stancer.com/en/Security.html
+  - label: "Sandbox"
+    href: https://docs.stancer.com/en/api-partner/sandbox.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<HeaderAnatomy name="Authorization" caption="The API uses HTTP Basic, without a password.">
+<HeaderPart value="Basic">The authentication scheme.</HeaderPart>
+<HeaderPart value="c3Rlc3RfeHh4Og==">`stest_xxx:` in base64. The final colon is the empty password.</HeaderPart>
+</HeaderAnatomy>
+
+## Test and live
+
+| | Test | Live |
+| --- | --- | --- |
+| Key | `stest_xxx` | `sprod_xxx` |
+| Money | None | Real |
+| Cards | [Test cards](/en/guides/test-data) | Real cards |
+| Available | As soon as you sign up | Once your file is approved |
+| [Payouts](/en/guides/payouts) | No | Yes |
+
+The address is the same: `https://api.stancer.com`.
+
+## 1. Get your keys
+
+Open your [User Area](https://manage.stancer.com/en), on the Developers page. Add `?sandbox=1` to [the login address](https://manage.stancer.com/en/?sandbox=1) to see your test data.
+
+<Note title="No live key?">
+It appears once your file is approved. If it is still missing 48 hours later, write to the support team.
+</Note>
+
+## 2. Check the key
+
+<RunsOn side="server" />
+
+Call [`GET /v2/ping`](/api/general/ping).
+
+<CodeGroup>
+
+```bash title="curl"
+curl -i https://api.stancer.com/v2/ping \
+  -u stest_xxx:
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/ping", {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+console.log(response.status); // 200
+```
+
+</CodeGroup>
+
+## 3. Keep the key secret
+
+- Call the API from your server, never from the browser.
+- Store the key in an environment variable or a secrets vault.
+- Do not write it in your code.
+
+With your key, someone else can create payments, refund, and read your transactions.
+
+<Warning title="Has your key leaked?">
+Regenerate it in your User Area. Send the suspicious `paym_xxx` identifiers to support@stancer.com, and wait for their answer before you refund.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="First payment" icon="card" href="/en/quickstart">
+    A test payment in four steps.
+  </Card>
+  <Card title="Test data" icon="flask" href="/en/guides/test-data">
+    A card or an IBAN for each response.
+  </Card>
+  <Card title="Go live" icon="launch" href="/en/guides/go-live">
+    The list to check before you open.
+  </Card>
+</CardGroup>
