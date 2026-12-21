@@ -11,5 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      # The @voila.dev packages are private on npm: the token goes into the
+      # runner's own ~/.npmrc, never into the repo.
+      - run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: bun install --frozen-lockfile
       - run: bun run ci
