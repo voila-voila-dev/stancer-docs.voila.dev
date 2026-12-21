@@ -1,0 +1,24 @@
+{
+	"name": "stancer-docs.voila.dev",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Unofficial, readable developer documentation for the Stancer payment API, maintained by voila.dev.",
+	"scripts": {
+		"sync": "bun scripts/sync/index.ts",
+		"sync:check": "bun scripts/sync/index.ts --check",
+		"test": "bun test"
+	},
+	"imports": {
+		"#scripts/*": "./scripts/*.ts"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.5.0",
+		"@types/turndown": "^5.0.6",
+		"diff": "^9.0.0",
+		"linkedom": "^0.18.15",
+		"turndown": "^7.2.5",
+		"turndown-plugin-gfm": "^1.0.2",
+		"typescript": "^7.1.2"
+	}
+}
