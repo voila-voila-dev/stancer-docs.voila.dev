@@ -15,19 +15,44 @@ export const docsNavigation = {
 			label: "Guides",
 			icon: "book",
 			groups: [
-				{ label: "Démarrer", pages: ["index", "quickstart"] },
 				{
-					label: "Guides",
+					label: "Démarrer",
+					pages: [
+						"index",
+						"quickstart",
+						"guides/choose-integration",
+						"guides/api-keys",
+					],
+				},
+				{
+					label: "Encaisser",
 					pages: [
 						"guides/card-payment",
+						"guides/iframe",
 						"guides/3d-secure",
 						"guides/capture",
-						"guides/refunds",
+						"guides/saved-card",
 						"guides/sepa-direct-debit",
+					],
+				},
+				{
+					label: "Suivre",
+					pages: [
+						"guides/payment-lifecycle",
 						"guides/webhooks",
+						"guides/refunds",
+						"guides/disputes",
+						"guides/payouts",
+					],
+				},
+				{
+					label: "Produire",
+					pages: [
 						"guides/idempotency",
 						"guides/errors",
+						"guides/decline-codes",
 						"guides/test-data",
+						"guides/go-live",
 					],
 				},
 			],
@@ -39,19 +64,44 @@ export const docsNavigation = {
 			label: "Guides",
 			icon: "book",
 			groups: [
-				{ label: "Get started", pages: ["index", "quickstart"] },
 				{
-					label: "Guides",
+					label: "Get started",
+					pages: [
+						"index",
+						"quickstart",
+						"guides/choose-integration",
+						"guides/api-keys",
+					],
+				},
+				{
+					label: "Collect",
 					pages: [
 						"guides/card-payment",
+						"guides/iframe",
 						"guides/3d-secure",
 						"guides/capture",
-						"guides/refunds",
+						"guides/saved-card",
 						"guides/sepa-direct-debit",
+					],
+				},
+				{
+					label: "Follow",
+					pages: [
+						"guides/payment-lifecycle",
 						"guides/webhooks",
+						"guides/refunds",
+						"guides/disputes",
+						"guides/payouts",
+					],
+				},
+				{
+					label: "Go to production",
+					pages: [
 						"guides/idempotency",
 						"guides/errors",
+						"guides/decline-codes",
 						"guides/test-data",
+						"guides/go-live",
 					],
 				},
 			],

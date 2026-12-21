@@ -51,14 +51,18 @@ function proseOf(body: string): string {
 	return body.replace(/^```[\s\S]*?^```$/gmu, "");
 }
 
-/** The ids rehype-slug gives the headings of a page. */
-function headingAnchors(body: string): ReadonlySet<string> {
+/** The ids of every `<Term>`: a status or a code other pages link to. */
+function termIds(body: string): ReadonlyArray<string> {
+	return [...body.matchAll(/<Term id="([^"]+)"/gu)].map(([, id = ""]) => id);
+}
+
+/** The ids rehype-slug gives the headings of a page, and those of its terms. */
+function anchorsOf(body: string): ReadonlySet<string> {
 	const slugger = new GithubSlugger();
-	return new Set(
-		[...proseOf(body).matchAll(/^#{2,6} (.+)$/gmu)].map(([, text = ""]) =>
-			slugger.slug(text.replace(/[`*]/gu, "").trim()),
-		),
+	const headings = [...proseOf(body).matchAll(/^#{2,6} (.+)$/gmu)].map(([, text = ""]) =>
+		slugger.slug(text.replace(/[`*]/gu, "").trim()),
 	);
+	return new Set([...headings, ...termIds(body)]);
 }
 
 /** Every link of a page to the site itself: Markdown, a card's `href="…"`, a prop's `href: "…"`. */
@@ -98,9 +102,20 @@ describe("content", () => {
 		}
 	});
 
+	test("a term's id is unique in its page, and the same in both languages", () => {
+		for (const page of pages) {
+			const ids = termIds(page.body);
+			expect(new Set(ids).size).toBe(ids.length);
+			const translations = pages.filter((other) => other.slug === page.slug);
+			for (const translation of translations) {
+				expect(termIds(translation.body)).toEqual([...ids]);
+			}
+		}
+	});
+
 	test("every internal link reaches a page, an API operation and an existing anchor", () => {
 		const anchorsByHref = new Map<string, ReadonlySet<string>>([
-			...pages.map((page) => [pageHref(page.locale, page.slug), headingAnchors(page.body)] as const),
+			...pages.map((page) => [pageHref(page.locale, page.slug), anchorsOf(page.body)] as const),
 			[API_REFERENCE_ROOT, new Set<string>()],
 			...apiReference.operations.map(({ href }) => [href, new Set<string>()] as const),
 		]);
