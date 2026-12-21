@@ -1,0 +1,110 @@
+---
+title: Payer dans une iframe
+sidebarTitle: Iframe
+description: Affichez la page de paiement de Stancer dans la vôtre. Le payeur ne quitte pas votre site.
+sources:
+  - label: "API, procédure du 3D Secure"
+    href: https://docs.stancer.com/fr/API.html#procedure-du-3d-secure-creation-d-un-paiement-en-ligne-autorisation-capture
+  - label: "SDK"
+    href: https://docs.stancer.com/fr/CMS/SDK.html
+  - label: "Mise en place des services"
+    href: https://docs.stancer.com/fr/GetStarted.html
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<Sequence actors={["payer", "server", "stancer", "bank"]}>
+<Message from="server" to="stancer" highlight>Crée le payment intent</Message>
+<Message from="server" to="payer" highlight>Affiche `url` dans une iframe</Message>
+<Message from="payer" to="stancer">Saisit sa carte dans l’iframe</Message>
+<Message from="stancer" to="bank">3-D Secure, puis autorisation</Message>
+<Message from="stancer" to="payer">Prévient votre page</Message>
+<Message from="payer" to="server" highlight>Votre page demande le résultat</Message>
+<Message from="server" to="stancer" highlight>Vérifie, puis capture</Message>
+</Sequence>
+
+## 1. Créer le paiement
+
+<RunsOn side="server" />
+
+La requête est celle du [paiement par carte](/guides/card-payment#1-créer-le-paiement). Transmettez le champ `url` de la réponse à votre page.
+
+## 2. Afficher l'iframe
+
+<RunsOn side="browser" />
+
+```html title="checkout.html"
+<iframe
+  id="stancer-payment"
+  src="https://payment.stancer.com/payment_intents/pi_xxx"
+  title="Paiement"
+  style="width: 100%; height: 640px; border: 0"
+></iframe>
+```
+
+La fenêtre [3-D Secure](/guides/3d-secure) s'ouvre dans l'iframe. Laissez-lui de la place, surtout sur mobile.
+
+<Tip>
+Si votre site envoie un en-tête `Content-Security-Policy`, ajoutez `https://payment.stancer.com` à `frame-src`.
+</Tip>
+
+## 3. Attendre la fin du paiement
+
+<RunsOn side="browser" />
+
+L'iframe prévient votre page avec un `postMessage`. Prenez-le comme un signal, puis demandez le résultat à votre serveur.
+
+```ts title="checkout.ts"
+const iframe = document.querySelector<HTMLIFrameElement>("#stancer-payment")!;
+const paymentOrigin = new URL(iframe.src).origin;
+
+window.addEventListener("message", async (event) => {
+  if (event.origin !== paymentOrigin) return;
+
+  // Your own route: it runs finalizeOrder on your server.
+  const response = await fetch("/orders/1042/finalize", { method: "POST" });
+  const { result } = await response.json();
+  if (result === "paid") window.location.assign("/merci");
+});
+```
+
+<Note title="Ne lisez pas le contenu du message">
+Son format n'est pas publié. Le code ci-dessus n'en dépend pas.
+</Note>
+
+## 4. Vérifier, puis capturer
+
+<RunsOn side="server" />
+
+Votre route appelle la fonction `finalizeOrder` du [paiement par carte](/guides/card-payment#3-vérifier-puis-capturer).
+
+```ts title="TypeScript"
+export async function POST(): Promise<Response> {
+  const order = await findOrder("1042");
+  return Response.json({ result: await finalizeOrder(order) });
+}
+```
+
+Branchez aussi le [webhook `payment.authorized`](/guides/webhooks) : le payeur peut fermer la page avant le message.
+
+## Tester
+
+| Carte | Résultat attendu |
+| --- | --- |
+| `4000002500000003` | Votre page passe à `/merci` |
+| `4000000000000002` | Refus [`05`](/guides/decline-codes#code-05), la commande reste impayée |
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="3-D Secure" icon="shield" href="/guides/3d-secure">
+    La banque authentifie le payeur.
+  </Card>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks">
+    Soyez prévenu, même si le payeur ferme son onglet.
+  </Card>
+  <Card title="Capture différée" icon="hourglass" href="/guides/capture">
+    Réservez les fonds, débitez à l’expédition.
+  </Card>
+</CardGroup>

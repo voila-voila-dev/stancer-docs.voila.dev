@@ -1,7 +1,7 @@
 ---
 title: Encaisser par carte
 sidebarTitle: Paiement par carte
-description: Redirigez le payeur vers la page de paiement Stancer, puis débitez-le une fois l'autorisation vérifiée.
+description: Redirigez le payeur vers la page de paiement Stancer, puis débitez-le une fois l’autorisation vérifiée.
 sources:
   - label: API, avec la page de paiement de Stancer
     href: https://docs.stancer.com/fr/API.html#avec-la-page-de-paiement-de-stancer
@@ -32,7 +32,7 @@ lastVerified: 2026-12-21
 <Message from="server" to="stancer" highlight>Vérifie, puis capture</Message>
 </Sequence>
 
-Vous codez les étapes 2, 4 et 9, en couleur.
+Vous codez les étapes 2, 4 et 9.
 
 ## 1. Créer le paiement
 
@@ -90,14 +90,14 @@ const paymentIntent = await response.json();
 }
 ```
 
-Enregistrez `id` avec la commande : il sert à toutes les étapes suivantes.
+Enregistrez `id` avec la commande : il sert à toutes les étapes suivantes.
 
 | Champ | À savoir |
 | --- | --- |
 | `amount` | En centimes, 50 au minimum |
 | `capture` | `false` réserve les fonds, `true` débite sans autre appel. Envoyez-le toujours |
 | `methods_allowed` | `card`, `sepa` ou les deux. Sans ce champ, la page propose les deux |
-| `return_url` | Stancer n'y ajoute aucun identifiant : mettez-y votre numéro de commande |
+| `return_url` | Stancer n'y ajoute aucun identifiant : mettez-y votre numéro de commande |
 | `description` | De 3 à 64 caractères |
 | `order_id` | Votre référence, 36 caractères au maximum |
 
@@ -119,7 +119,7 @@ Lisez toujours `url`, ne construisez pas l'adresse vous-même.
 
 <RunsOn side="server" />
 
-Au retour du payeur, retrouvez l'`id` enregistré et relisez le paiement. S'il est [`authorized`](/guides/capture#statuts-dun-paiement), capturez-le.
+Au retour du payeur, retrouvez l'`id` enregistré et relisez le paiement. S'il est [`authorized`](/guides/payment-lifecycle#intent-authorized), capturez-le.
 
 <CodeGroup>
 
@@ -160,11 +160,11 @@ export async function finalizeOrder(order: {
 
 </CodeGroup>
 
-Références : [`GET /v2/payment_intents/{id}`](/api/payment-intents/get-payment-intent) et [`POST /v2/payment_intents/{id}/capture`](/api/payment-intents/capture-payment-intent).
+Références : [`GET /v2/payment_intents/{id}`](/api/payment-intents/get-payment-intent) et [`POST /v2/payment_intents/{id}/capture`](/api/payment-intents/capture-payment-intent).
 
-Après la capture, le [paiement](/guides/capture#statuts-dun-paiement) avance seul jusqu'au crédit :
+Après la capture, le [paiement](/guides/payment-lifecycle#les-statuts-du-paiement) avance seul jusqu'au crédit :
 
-<StatusFlow caption="Sans capture, l'autorisation expire au bout de 7 jours.">
+<StatusFlow caption="Sans capture, l’autorisation expire au bout de 7 jours.">
 <Status name="authorized" tone="active">Fonds réservés</Status>
 <Status name="to_capture">Capture du jour</Status>
 <Status name="capture_sent">En cours</Status>
@@ -177,13 +177,13 @@ Il peut fermer son onglet juste après avoir payé. Branchez le [webhook `paymen
 
 ## Tester
 
-Avec une clé `stest_`, payez avec ces cartes :
+Avec une clé `stest_`, payez avec ces cartes :
 
 | Carte | Résultat attendu |
 | --- | --- |
 | `4000002500000003` | Paiement autorisé |
-| `4000000000003220` | 3-D Secure exigé, refus [`A1`](/guides/errors#codes-de-réponse-bancaires) sans authentification |
-| `4000000000009995` | Refus [`51`](/guides/errors#codes-de-réponse-bancaires), provision insuffisante |
+| `4000000000003220` | 3-D Secure exigé, refus [`A1`](/guides/decline-codes#code-A1) sans authentification |
+| `4000000000009995` | Refus [`51`](/guides/decline-codes#code-51), provision insuffisante |
 
 Toutes les cartes sont dans [Données de test](/guides/test-data).
 

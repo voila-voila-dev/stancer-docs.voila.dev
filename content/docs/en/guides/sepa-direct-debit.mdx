@@ -1,33 +1,39 @@
 ---
 title: Collect by SEPA Direct Debit
 sidebarTitle: SEPA Direct Debit
-description: The prerequisites of SEPA Direct Debit, mandate creation by Stancer and importing existing mandates through the API.
+description: The payer signs a mandate once. You then charge their bank account, one or more times.
 sources:
-  - label: API, set up a SEPA Direct Debit
+  - label: "API, set up a SEPA Direct Debit"
     href: https://docs.stancer.com/en/API.html#set-up-a-sepa-direct-debit-available-via-api-only
-  - label: Payments, SEPA Direct Debit
+  - label: "Payments"
     href: https://docs.stancer.com/en/Concepts/Payments.html
-  - label: Official OpenAPI specification
+  - label: "SDK"
+    href: https://docs.stancer.com/en/CMS/SDK.html
+  - label: OpenAPI specification
     href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-SEPA Direct Debit (SDD) debits your customer's bank account, for a **one-time** or **recurring** payment. At Stancer it is available **through the API only**.
+<Sequence actors={["payer", "server", "stancer"]} caption="Stancer creates the mandate and has it signed by text message.">
+<Message from="server" to="stancer" highlight>Creates the payment with `sepa`</Message>
+<Message from="server" to="payer" highlight>Redirects to `url`</Message>
+<Message from="payer" to="stancer">Types their IBAN and phone number</Message>
+<Message from="stancer" to="payer">Texts a 4-digit code</Message>
+<Message from="payer" to="stancer">Signs with the code</Message>
+<Message from="stancer" to="payer">Gives the link to the signed mandate</Message>
+<Message from="stancer" to="server">Sends `mandate.signed`</Message>
+</Sequence>
 
-## Prerequisites
+## Before you start
 
-- Your customer's IBAN.
-- Your **SEPA Creditor Identifier (SCI)**.
-- A direct debit mandate signed by your customer, with its **Unique Mandate Reference (UMR)**.
+- Ask the support team to enable SEPA Direct Debit on your account.
+- You need a SEPA creditor identifier (ICS). Stancer can request it for you.
 
-You are responsible for the validity of mandates. A valid mandate carries the title "SEPA Direct Debit Mandate", the UMR, your details, your SCI and the legal 8-week refund statement (full text on the official Payments page).
+## 1. Create the payment
 
-## Option 1: Stancer creates the mandate (recommended)
+<RunsOn side="server" />
 
-<Steps>
-<Step title="Create the payment intent with SEPA">
-
-Pass `sepa` in `methods_allowed`. With `["sepa", "card"]`, the payer chooses; the official docs advise leaving only `sepa` if you do not want to give the payer a choice.
+Call [`POST /v2/payment_intents/`](/api/payment-intents/create-payment-intent) with `sepa` as the only payment method.
 
 <CodeGroup>
 
@@ -35,7 +41,14 @@ Pass `sepa` in `methods_allowed`. With `["sepa", "card"]`, the payer chooses; th
 curl https://api.stancer.com/v2/payment_intents/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
-  -d '{"amount": 100, "currency": "eur", "methods_allowed": ["sepa"]}'
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
+  -d '{
+    "amount": 4990,
+    "currency": "eur",
+    "methods_allowed": ["sepa"],
+    "capture": true,
+    "return_url": "https://example.org/thanks?order=1042"
+  }'
 ```
 
 ```ts title="TypeScript"
@@ -44,70 +57,137 @@ const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
   headers: {
     Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
     "Content-Type": "application/json",
+    "Idempotency-Key": order.paymentKey, // a UUID stored with the order
   },
-  body: JSON.stringify({ amount: 100, currency: "eur", methods_allowed: ["sepa"] }),
+  body: JSON.stringify({
+    amount: 4990,
+    currency: "eur",
+    methods_allowed: ["sepa"],
+    capture: true,
+    return_url: "https://example.org/thanks?order=1042",
+  }),
 });
-const { url } = await response.json();
+const paymentIntent = await response.json();
 ```
 
 </CodeGroup>
 
-</Step>
-<Step title="The payer fills in the payment page">
-The page shows the SEPA form. Once it is filled in, the mandate to sign is generated.
-</Step>
-<Step title="Signature by SMS">
-The payer receives a 4-digit code by SMS, on the number entered in the page, to sign.
-</Step>
-<Step title="First payment approved">
-After signing, the first payment is approved and the payer gets a link to download their mandate.
-</Step>
-</Steps>
+With `["sepa", "card"]`, the payer chooses.
 
-<Undocumented>
-- The official docs write the route `v2/paiement_intents` (with an "i"); the specification only knows `/v2/payment_intents/`.
-- They give `sepa` or `sepa,card` as the value of `methods_allowed`, while the specification expects an **array** (default `["card", "sepa"]`). This guide follows the specification.
-- For recurring payments, they say to reuse "the mandate ID `sepa_xxx`". But the specification separates the `sepa` object (the account) from the `mandate` object: which ID to pass, and in which field, for a following debit is not described.
-</Undocumented>
+## 2. Have the mandate signed
 
-## Option 2: import your existing mandates
+<RunsOn side="server" />
 
-If you already have your mandates signed, you can store them at Stancer to reuse them.
+[Redirect the payer](/en/guides/card-payment#2-redirect-the-payer) to `url`. Stancer takes care of the mandate and the text message.
 
-<Steps>
-<Step title="Create the SEPA account">
+The `mandate.signed` [webhook](/en/guides/webhooks) tells you about the signature.
 
-`POST /v2/sepa/` with at least `name` and `iban` (`bic`, `customer`, `mandate`, `date_mandate` are optional). Keep the returned `id`.
+## 3. Charge again
+
+<RunsOn side="server" />
+
+Read the `sepa` field of the first payment, then pass it to the next one. The payer has nothing to sign.
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 5d0c7a3e-8f41-4b6d-a2c9-1e7f3b5d9a20" \
+  -d '{"amount": 1000, "currency": "eur", "sepa": "sepa_xxx", "capture": true}'
+```
+
+## Import a mandate that is already signed
+
+<Sequence actors={["server", "stancer"]} caption="You already have the mandate: three calls are enough.">
+<Message from="server" to="stancer" highlight>Creates the account with the IBAN</Message>
+<Message from="stancer" to="server">Returns `sepa_xxx`</Message>
+<Message from="server" to="stancer" highlight>Creates the mandate with the UMR</Message>
+<Message from="stancer" to="server">Returns `upload_url`</Message>
+<Message from="server" to="stancer" highlight>Sends the signed document</Message>
+</Sequence>
+
+<RunsOn side="server" />
+
+Use [`POST /v2/sepa/`](/api/sepa/create-sepa), then [`POST /v2/mandates/`](/api/mandates/create-mandate). The `rum` field is the unique mandate reference (UMR), 24 characters at most.
+
+<CodeGroup>
 
 ```bash title="curl"
 curl https://api.stancer.com/v2/sepa/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
   -d '{"name": "Pierre Martin", "iban": "FR1420041010050500013M02606"}'
-```
 
-</Step>
-<Step title="Create the mandate">
-
-`POST /v2/mandates/` with `sepa` (the ID from the previous step) and `rum`. `signed_at` is optional.
-
-```bash title="curl"
 curl https://api.stancer.com/v2/mandates/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
-  -d '{"sepa": "sepa_xxx", "rum": "YOUR-UMR"}'
+  -d '{"sepa": "sepa_xxx", "rum": "RUM-1042", "signed_at": "2026-12-21T10:00:00Z"}'
 ```
 
-</Step>
-<Step title="Upload the signed document">
-Send a `POST` to the URL in the response's `upload_url` field, with your document in the request body.
-</Step>
-</Steps>
+```ts title="import-mandate.ts"
+async function post(path: string, body: object) {
+  const response = await fetch(`https://api.stancer.com/v2${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+  return response.json();
+}
 
-<Undocumented>
-The format `upload_url` expects (file type, headers, multipart or raw body) is not specified. The docs speak of a `sepa_id` field; in the specification, the field of `POST /v2/mandates/` is called `sepa`.
-</Undocumented>
+/** Stores a mandate signed outside Stancer. */
+export async function importMandate(mandate: {
+  name: string;
+  iban: string;
+  rum: string;
+  signedAt: Date;
+}): Promise<{ sepa: string; uploadUrl: string }> {
+  const { id } = await post("/sepa/", { name: mandate.name, iban: mandate.iban });
+  const { upload_url } = await post("/mandates/", {
+    sepa: id,
+    rum: mandate.rum,
+    signed_at: mandate.signedAt.toISOString(),
+  });
+  return { sepa: id, uploadUrl: upload_url };
+}
+```
 
-## Testing
+</CodeGroup>
 
-Test IBANs give every possible response: for example `FR1420041010050500013M02606` (accepted), `FR7099253427049384102178149` (refused, `AM04` insufficient funds). Full list: [Test data](/en/guides/test-data). SEPA reject reasons are in [Errors and codes](/en/guides/errors).
+Then send the document with a `POST` to `upload_url`.
+
+<Note title="Document format">
+Stancer does not specify the format `upload_url` expects. Ask the support team before a bulk import.
+</Note>
+
+## Plan for returns
+
+| Time after the debit | What the payer can do |
+| --- | --- |
+| 8 weeks | Get a refund, without a reason ([`MD06`](/en/guides/decline-codes#sepa-MD06)) |
+| 13 months | Dispute an unauthorized debit ([`MD01`](/en/guides/decline-codes#sepa-MD01)) |
+
+## Test
+
+| IBAN | Expected result |
+| --- | --- |
+| `FR1420041010050500013M02606` | Debit accepted |
+| `FR7099253427049384102178149` | Decline [`AM04`](/en/guides/decline-codes#sepa-AM04), insufficient funds |
+| `BE08510007547063` | Accepted, then [disputed](/en/guides/disputes) |
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Webhooks" icon="bell" href="/en/guides/webhooks">
+    Get notified, even if the payer closes their tab.
+  </Card>
+  <Card title="Disputes" icon="dispute" href="/en/guides/disputes">
+    Respond within 30 days.
+  </Card>
+  <Card title="Test data" icon="flask" href="/en/guides/test-data">
+    A card or an IBAN for each response.
+  </Card>
+</CardGroup>

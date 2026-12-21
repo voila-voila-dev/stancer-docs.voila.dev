@@ -1,33 +1,39 @@
 ---
 title: Encaisser par prélèvement SEPA
 sidebarTitle: Prélèvement SEPA
-description: Les prérequis du prélèvement SEPA, la création du mandat par Stancer et l'import de mandats existants par l'API.
+description: Le payeur signe un mandat une fois. Vous débitez ensuite son compte bancaire, une ou plusieurs fois.
 sources:
-  - label: API, créer un prélèvement SEPA
+  - label: "API, créer un prélèvement SEPA"
     href: https://docs.stancer.com/fr/API.html#creer-un-prelevement-sepa-disponible-uniquement-via-api
-  - label: Paiements, prélèvement SEPA
+  - label: "Paiements"
     href: https://docs.stancer.com/fr/Concepts/Payments.html
-  - label: Spécification OpenAPI officielle
+  - label: "SDK"
+    href: https://docs.stancer.com/fr/CMS/SDK.html
+  - label: Spécification OpenAPI
     href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Le prélèvement SEPA (SDD) débite le compte bancaire de votre client, pour un paiement **unique** ou **récurrent**. Chez Stancer, il n'est disponible **que par l'API**.
+<Sequence actors={["payer", "server", "stancer"]} caption="Stancer crée le mandat et le fait signer par SMS.">
+<Message from="server" to="stancer" highlight>Crée le paiement en `sepa`</Message>
+<Message from="server" to="payer" highlight>Redirige vers `url`</Message>
+<Message from="payer" to="stancer">Saisit son IBAN et son téléphone</Message>
+<Message from="stancer" to="payer">Envoie un code à 4 chiffres par SMS</Message>
+<Message from="payer" to="stancer">Signe avec le code</Message>
+<Message from="stancer" to="payer">Donne le lien du mandat signé</Message>
+<Message from="stancer" to="server">Envoie `mandate.signed`</Message>
+</Sequence>
 
-## Prérequis
+## Avant de commencer
 
-- L'IBAN de votre client.
-- Votre **Identifiant Créancier SEPA (ICS)**.
-- Un mandat de prélèvement signé par votre client, avec sa **Référence Unique de Mandat (RUM)**.
+- Demandez au support d'activer le prélèvement SEPA sur votre compte.
+- Il vous faut un identifiant créancier SEPA (ICS). Stancer peut le demander pour vous.
 
-Vous êtes responsable de la validité des mandats. Un mandat valide porte le titre « Mandat de Prélèvement SEPA », la RUM, vos coordonnées, votre ICS et la mention légale de remboursement sous 8 semaines (texte complet dans la page officielle Paiements).
+## 1. Créer le paiement
 
-## Option 1 : Stancer crée le mandat (recommandé)
+<RunsOn side="server" />
 
-<Steps>
-<Step title="Créer le payment intent en SEPA">
-
-Passez `sepa` dans `methods_allowed`. Avec `["sepa", "card"]`, le payeur choisit ; la doc officielle conseille de ne laisser que `sepa` si vous ne voulez pas lui laisser le choix.
+Appelez [`POST /v2/payment_intents/`](/api/payment-intents/create-payment-intent) avec `sepa` comme seul moyen de paiement.
 
 <CodeGroup>
 
@@ -35,7 +41,14 @@ Passez `sepa` dans `methods_allowed`. Avec `["sepa", "card"]`, le payeur choisit
 curl https://api.stancer.com/v2/payment_intents/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
-  -d '{"amount": 100, "currency": "eur", "methods_allowed": ["sepa"]}'
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
+  -d '{
+    "amount": 4990,
+    "currency": "eur",
+    "methods_allowed": ["sepa"],
+    "capture": true,
+    "return_url": "https://example.org/merci?order=1042"
+  }'
 ```
 
 ```ts title="TypeScript"
@@ -44,70 +57,137 @@ const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
   headers: {
     Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
     "Content-Type": "application/json",
+    "Idempotency-Key": order.paymentKey, // a UUID stored with the order
   },
-  body: JSON.stringify({ amount: 100, currency: "eur", methods_allowed: ["sepa"] }),
+  body: JSON.stringify({
+    amount: 4990,
+    currency: "eur",
+    methods_allowed: ["sepa"],
+    capture: true,
+    return_url: "https://example.org/merci?order=1042",
+  }),
 });
-const { url } = await response.json();
+const paymentIntent = await response.json();
 ```
 
 </CodeGroup>
 
-</Step>
-<Step title="Le payeur remplit la page de paiement">
-La page affiche le formulaire SEPA. Une fois rempli, le mandat à signer est généré.
-</Step>
-<Step title="Signature par SMS">
-Le payeur reçoit un code à 4 chiffres par SMS, sur le numéro saisi dans la page, pour signer.
-</Step>
-<Step title="Premier paiement validé">
-Après la signature, le premier paiement est validé et le payeur reçoit un lien pour récupérer son mandat.
-</Step>
-</Steps>
+Avec `["sepa", "card"]`, le payeur choisit.
 
-<Undocumented>
-- La doc officielle écrit la route `v2/paiement_intents` (avec un « i ») ; la spécification ne connaît que `/v2/payment_intents/`.
-- Elle indique `sepa` ou `sepa,card` comme valeur de `methods_allowed`, alors que la spécification attend un **tableau** (défaut `["card", "sepa"]`). Ce guide suit la spécification.
-- Pour les paiements récurrents, elle dit de réutiliser « l'identifiant du mandat `sepa_xxx` ». Or la spécification sépare l'objet `sepa` (le compte) de l'objet `mandate` : quel identifiant passer, et dans quel champ, pour un prélèvement suivant n'est pas décrit.
-</Undocumented>
+## 2. Faire signer le mandat
 
-## Option 2 : importer vos mandats existants
+<RunsOn side="server" />
 
-Si vous faites déjà signer vos mandats, vous pouvez les stocker chez Stancer pour les réutiliser.
+[Redirigez le payeur](/guides/card-payment#2-rediriger-le-payeur) vers `url`. Stancer s'occupe du mandat et du SMS.
 
-<Steps>
-<Step title="Créer le compte SEPA">
+Le [webhook](/guides/webhooks) `mandate.signed` vous prévient de la signature.
 
-`POST /v2/sepa/` avec au minimum `name` et `iban` (`bic`, `customer`, `mandate`, `date_mandate` sont facultatifs). Gardez l'`id` renvoyé.
+## 3. Prélever à nouveau
+
+<RunsOn side="server" />
+
+Lisez le champ `sepa` du premier paiement, puis passez-le au suivant. Le payeur n'a rien à signer.
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 5d0c7a3e-8f41-4b6d-a2c9-1e7f3b5d9a20" \
+  -d '{"amount": 1000, "currency": "eur", "sepa": "sepa_xxx", "capture": true}'
+```
+
+## Importer un mandat déjà signé
+
+<Sequence actors={["server", "stancer"]} caption="Vous avez déjà le mandat : trois appels suffisent.">
+<Message from="server" to="stancer" highlight>Crée le compte avec l’IBAN</Message>
+<Message from="stancer" to="server">Renvoie `sepa_xxx`</Message>
+<Message from="server" to="stancer" highlight>Crée le mandat avec la RUM</Message>
+<Message from="stancer" to="server">Renvoie `upload_url`</Message>
+<Message from="server" to="stancer" highlight>Envoie le document signé</Message>
+</Sequence>
+
+<RunsOn side="server" />
+
+Utilisez [`POST /v2/sepa/`](/api/sepa/create-sepa), puis [`POST /v2/mandates/`](/api/mandates/create-mandate). La RUM est la référence unique du mandat, 24 caractères au maximum.
+
+<CodeGroup>
 
 ```bash title="curl"
 curl https://api.stancer.com/v2/sepa/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
   -d '{"name": "Pierre Martin", "iban": "FR1420041010050500013M02606"}'
-```
 
-</Step>
-<Step title="Créer le mandat">
-
-`POST /v2/mandates/` avec `sepa` (l'identifiant de l'étape précédente) et `rum`. `signed_at` est facultatif.
-
-```bash title="curl"
 curl https://api.stancer.com/v2/mandates/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
-  -d '{"sepa": "sepa_xxx", "rum": "VOTRE-RUM"}'
+  -d '{"sepa": "sepa_xxx", "rum": "RUM-1042", "signed_at": "2026-12-21T10:00:00Z"}'
 ```
 
-</Step>
-<Step title="Envoyer le document signé">
-Faites un `POST` sur l'URL du champ `upload_url` de la réponse, avec votre document dans le corps de la requête.
-</Step>
-</Steps>
+```ts title="import-mandate.ts"
+async function post(path: string, body: object) {
+  const response = await fetch(`https://api.stancer.com/v2${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+  return response.json();
+}
 
-<Undocumented>
-Le format attendu par `upload_url` (type de fichier, en-têtes, multipart ou corps brut) n'est pas précisé. La doc parle d'un champ `sepa_id` ; dans la spécification, le champ de `POST /v2/mandates/` s'appelle `sepa`.
-</Undocumented>
+/** Stores a mandate signed outside Stancer. */
+export async function importMandate(mandate: {
+  name: string;
+  iban: string;
+  rum: string;
+  signedAt: Date;
+}): Promise<{ sepa: string; uploadUrl: string }> {
+  const { id } = await post("/sepa/", { name: mandate.name, iban: mandate.iban });
+  const { upload_url } = await post("/mandates/", {
+    sepa: id,
+    rum: mandate.rum,
+    signed_at: mandate.signedAt.toISOString(),
+  });
+  return { sepa: id, uploadUrl: upload_url };
+}
+```
+
+</CodeGroup>
+
+Envoyez ensuite le document en `POST` sur `upload_url`.
+
+<Note title="Format du document">
+Stancer ne précise pas le format attendu par `upload_url`. Demandez-le au support avant un import en nombre.
+</Note>
+
+## Prévoir les rejets
+
+| Délai après le débit | Ce que le payeur peut faire |
+| --- | --- |
+| 8 semaines | Se faire rembourser, sans motif ([`MD06`](/guides/decline-codes#sepa-MD06)) |
+| 13 mois | Contester un prélèvement non autorisé ([`MD01`](/guides/decline-codes#sepa-MD01)) |
 
 ## Tester
 
-Les IBAN de test donnent chaque réponse possible : par exemple `FR1420041010050500013M02606` (accepté), `FR7099253427049384102178149` (refusé, `AM04` fonds insuffisants). Liste complète : [Données de test](/guides/test-data). Les motifs de rejet SEPA sont dans [Erreurs et codes](/guides/errors).
+| IBAN | Résultat attendu |
+| --- | --- |
+| `FR1420041010050500013M02606` | Prélèvement accepté |
+| `FR7099253427049384102178149` | Refus [`AM04`](/guides/decline-codes#sepa-AM04), provision insuffisante |
+| `BE08510007547063` | Accepté, puis [contesté](/guides/disputes) |
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks">
+    Soyez prévenu, même si le payeur ferme son onglet.
+  </Card>
+  <Card title="Contestations" icon="dispute" href="/guides/disputes">
+    Répondez dans les 30 jours.
+  </Card>
+  <Card title="Données de test" icon="flask" href="/guides/test-data">
+    Une carte ou un IBAN pour chaque réponse.
+  </Card>
+</CardGroup>

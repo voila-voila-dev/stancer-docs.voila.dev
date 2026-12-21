@@ -1,59 +1,44 @@
 ---
-title: Card payment with the hosted page
+title: Take a card payment
 sidebarTitle: Card payment
-description: Create a payment intent, attach a customer, then send the payer to the Stancer payment page by redirect or in an iframe.
+description: Redirect the payer to the Stancer payment page, then charge them once the authorization is checked.
 sources:
-  - label: API, through integrated payment page
+  - label: "API, through the payment page"
     href: https://docs.stancer.com/en/API.html#through-integrated-payment-page
-  - label: Implementation of the services, integration methods
-    href: https://docs.stancer.com/en/GetStarted.html
-  - label: Payments, payment methods
-    href: https://docs.stancer.com/en/Concepts/Payments.html
+  - label: "API, capturing payments"
+    href: https://docs.stancer.com/en/API.html#capturing-payments
+  - label: "SDK"
+    href: https://docs.stancer.com/en/CMS/SDK.html
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-The hosted payment page is the shortest path: Stancer shows the card form and handles 3-D Secure and card data security. The card number never reaches you.
+<CheckoutJourney caption="The card number never goes through your server." />
 
-## Pick your integration
+## The journey
 
-| Mode | Integration time | Personalisation | Skills |
-| --- | --- | --- | --- |
-| Paylink | None | Low | None |
-| CMS module | Low (under a day) | Low | None |
-| Redirect | Low (under a day) | Low | Moderate |
-| Iframe | Depends on your skills | High | Advanced |
-| Full API | Depends on your skills | High | Advanced |
+<Sequence actors={["payer", "server", "stancer", "bank"]}>
+<Message from="payer" to="server">Confirms their cart</Message>
+<Message from="server" to="stancer" highlight>Creates the payment intent</Message>
+<Message from="stancer" to="server">Returns `url`</Message>
+<Message from="server" to="payer" highlight>Redirects to `url`</Message>
+<Message from="payer" to="stancer">Types their card</Message>
+<Message from="stancer" to="bank">3-D Secure, then authorization</Message>
+<Message from="stancer" to="payer">Redirects to `return_url`</Message>
+<Message from="payer" to="server">Comes back to your site</Message>
+<Message from="server" to="stancer" highlight>Checks, then captures</Message>
+</Sequence>
 
-This guide covers **redirect** and **iframe**, which rely on the same page. In Full API you send the card data yourself: the official docs state that PCI DSS certification is then required above a certain volume.
+You write steps 2, 4 and 9.
 
-## 1. Create the customer (optional)
+## 1. Create the payment
 
-Attaching the payment to a customer lets you find it in the User Area.
+<RunsOn side="server" />
 
-<CodeGroup>
-
-```bash title="curl"
-curl https://api.stancer.com/v2/customers/ \
-  -u stest_xxx: \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Foo Bar", "email": "foo.bar@example.org"}'
-```
-
-```ts title="TypeScript"
-const response = await fetch("https://api.stancer.com/v2/customers/", {
-  method: "POST",
-  headers: {
-    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ name: "Foo Bar", email: "foo.bar@example.org" }),
-});
-const customer = await response.json(); // { id: "cust_xxx", … }
-```
-
-</CodeGroup>
-
-## 2. Create the payment intent
+Call [`POST /v2/payment_intents/`](/api/payment-intents/create-payment-intent) when the payer confirms their cart.
 
 <CodeGroup>
 
@@ -61,12 +46,15 @@ const customer = await response.json(); // { id: "cust_xxx", … }
 curl https://api.stancer.com/v2/payment_intents/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
   -d '{
-    "amount": 100,
+    "amount": 4990,
     "currency": "eur",
-    "customer": "cust_xxx",
-    "description": "Test payment",
-    "methods_allowed": ["card"]
+    "description": "Order 1042",
+    "order_id": "1042",
+    "methods_allowed": ["card"],
+    "capture": false,
+    "return_url": "https://example.org/thanks?order=1042"
   }'
 ```
 
@@ -76,52 +64,139 @@ const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
   headers: {
     Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
     "Content-Type": "application/json",
+    "Idempotency-Key": order.paymentKey, // a UUID stored with the order
   },
   body: JSON.stringify({
-    amount: 100,
+    amount: 4990,
     currency: "eur",
-    customer: "cust_xxx",
-    description: "Test payment",
+    description: "Order 1042",
+    order_id: "1042",
     methods_allowed: ["card"],
+    capture: false,
+    return_url: "https://example.org/thanks?order=1042",
   }),
 });
-const paymentIntent = await response.json(); // { id: "pi_xxx", url: "https://payment.stancer.com/…", … }
+const paymentIntent = await response.json();
 ```
 
 </CodeGroup>
 
-The useful creation fields, according to the specification:
+```json title="Response (excerpt)"
+{
+  "id": "pi_xxx",
+  "amount": 4990,
+  "currency": "eur",
+  "url": "https://payment.stancer.com/payment_intents/pi_xxx"
+}
+```
 
-| Field | Type | Default | Role |
-| --- | --- | --- | --- |
-| `amount` | integer, **required** | | Amount |
-| `currency` | `eur`, `aud`, `cad`, `chf`, `dkk`, `gbp`, `nok`, `pln`, `sek`, `usd` | `eur` | Currency |
-| `customer` | string | | A `cust_xxx` ID |
-| `methods_allowed` | array | `["card", "sepa"]` | Methods offered on the page |
-| `capture` | boolean | `true` | `false` to authorize without charging ([capture guide](/en/guides/capture)) |
-| `threeds` | `required` or `none` | `required` | See [3-D Secure](/en/guides/3d-secure) |
-| `order_id`, `unique_id`, `description` | string | | Your references |
-| `return_url` | string | | See the callout below |
+Store `id` with the order: every next step uses it.
 
-The full schema is in the [API reference](/api/).
+| Field | Good to know |
+| --- | --- |
+| `amount` | In cents, 50 at least |
+| `capture` | `false` holds the funds, `true` charges without another call. Always send it |
+| `methods_allowed` | `card`, `sepa` or both. Without this field, the page offers both |
+| `return_url` | Stancer adds no identifier to it: put your order number in it |
+| `description` | From 3 to 64 characters |
+| `order_id` | Your reference, 36 characters at most |
 
-## 3. Send the payer to the page
+## 2. Redirect the payer
 
-The page URL is in the `url` field of the response.
+<RunsOn side="server" />
 
-- **Redirect**: send the payer's browser to `url`.
-- **Iframe**: load `url` in an iframe on your page. After 3-D Secure and authorization, the page tells your parent page through a `postMessage`.
+Answer with a redirect to the `url` field.
 
-<Undocumented>
-- **The page address**: the official text announces `https://payment.stancer.com/pi_xxx`, but its own example returns `https://payment.stancer.com/payment_intents/pi_xxx`. Always read the `url` field instead of building the address yourself.
-- **The iframe's `postMessage`**: its content and format are not described.
-- **`return_url`**: the field exists in the specification, but no page explains when, or with which parameters, the payer is sent back to it.
-</Undocumented>
+```ts title="TypeScript"
+return Response.redirect(paymentIntent.url, 303);
+```
 
-## 4. Confirm the payment on the server
+<Tip>
+Always read `url`, never build the address yourself.
+</Tip>
 
-Do not trust the browser's return: the payer may close the tab. Check the status on the server with `GET /v2/payment_intents/{id}`, or better, listen to [webhooks](/en/guides/webhooks).
+## 3. Check, then capture
 
-<Warning>
-An `authorized` payment is not charged yet. If you created the intent with `capture: false`, or if the flow was interrupted after authorization, you need to [capture](/en/guides/capture) it.
+<RunsOn side="server" />
+
+When the payer comes back, find the `id` you stored and read the payment again. If it is [`authorized`](/en/guides/payment-lifecycle#intent-authorized), capture it.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/pi_xxx \
+  -u stest_xxx:
+
+curl -X POST https://api.stancer.com/v2/payment_intents/pi_xxx/capture \
+  -u stest_xxx: \
+  -H "Idempotency-Key: 0c9d5e1f-3b7a-4d2c-8e6f-5a4b3c2d1e0f"
+```
+
+```ts title="finalize-order.ts"
+const PAYMENT_INTENTS = "https://api.stancer.com/v2/payment_intents";
+const authorization = `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`;
+
+/** Captures an authorized payment. Safe to call twice for the same order. */
+export async function finalizeOrder(order: {
+  paymentIntentId: string;
+  captureKey: string; // a UUID stored with the order
+}): Promise<"paid" | "unpaid"> {
+  const url = `${PAYMENT_INTENTS}/${order.paymentIntentId}`;
+  const read = await fetch(url, { headers: { Authorization: authorization } });
+  if (!read.ok) throw new Error(`Stancer answered ${read.status}`);
+
+  const { status } = await read.json();
+  if (status === "processing" || status === "captured") return "paid";
+  if (status !== "authorized") return "unpaid";
+
+  const capture = await fetch(`${url}/capture`, {
+    method: "POST",
+    headers: { Authorization: authorization, "Idempotency-Key": order.captureKey },
+  });
+  if (!capture.ok) throw new Error(`Stancer answered ${capture.status}`);
+  return "paid";
+}
+```
+
+</CodeGroup>
+
+References: [`GET /v2/payment_intents/{id}`](/api/payment-intents/get-payment-intent) and [`POST /v2/payment_intents/{id}/capture`](/api/payment-intents/capture-payment-intent).
+
+After the capture, the [payment](/en/guides/payment-lifecycle#payment-statuses) moves on its own until the money is credited:
+
+<StatusFlow caption="Without a capture, the authorization expires after 7 days.">
+<Status name="authorized" tone="active">Funds held</Status>
+<Status name="to_capture">Captured today</Status>
+<Status name="capture_sent">In progress</Status>
+<Status name="captured" tone="success">Credited</Status>
+</StatusFlow>
+
+<Warning title="The payer’s return is not enough">
+They may close their tab right after paying. Connect the [`payment.authorized` webhook](/en/guides/webhooks) to the same function.
 </Warning>
+
+## Test
+
+With a `stest_` key, pay with these cards:
+
+| Card | Expected result |
+| --- | --- |
+| `4000002500000003` | Payment authorized |
+| `4000000000003220` | 3-D Secure required, decline [`A1`](/en/guides/decline-codes#code-A1) without it |
+| `4000000000009995` | Decline [`51`](/en/guides/decline-codes#code-51), insufficient funds |
+
+Every card is in [Test data](/en/guides/test-data).
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Webhooks" icon="bell" href="/en/guides/webhooks">
+    Get notified, even if the payer closes their tab.
+  </Card>
+  <Card title="Delayed capture" icon="hourglass" href="/en/guides/capture">
+    Hold the funds, charge when you ship.
+  </Card>
+  <Card title="Refunds" icon="refund" href="/en/guides/refunds">
+    Refund all or part of a payment.
+  </Card>
+</CardGroup>

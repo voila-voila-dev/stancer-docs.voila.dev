@@ -1,78 +1,120 @@
 ---
-title: 3-D Secure, strong cardholder authentication
+title: Authenticate the payer with 3-D Secure
 sidebarTitle: 3-D Secure
-description: How Stancer chains 3-D Secure, authorization and capture on the hosted page, the authentication statuses and the test card that requires it.
+description: The payment page handles 3-D Secure for you. Your job is to check the authorization that follows.
 sources:
-  - label: API, 3D Secure process
+  - label: "API, 3D Secure process"
     href: https://docs.stancer.com/en/API.html#_3d-secure-process-creating-an-online-payment-authorization-capture
-  - label: API, authenticated payment status
+  - label: "API, authenticated payment status"
     href: https://docs.stancer.com/en/API.html#authenticated-payment-status
-  - label: API, webhooks
+  - label: "API, webhooks"
     href: https://docs.stancer.com/en/API.html#webhooks
+  - label: "Payments"
+    href: https://docs.stancer.com/en/Concepts/Payments.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-With the hosted page, you do not implement 3-D Secure: Stancer opens the cardholder's bank window (SMS code, approval in the banking app), receives the result, then requests authorization. Your job is to **not treat the payment as successful too early**.
+<Sequence actors={["payer", "server", "stancer", "bank"]} caption="A successful authentication is not a payment yet.">
+<Message from="payer" to="stancer">Types their card</Message>
+<Message from="stancer" to="bank">Asks for the authentication</Message>
+<Message from="bank" to="payer">Sends a code, or opens its app</Message>
+<Message from="payer" to="bank">Confirms their identity</Message>
+<Message from="bank" to="stancer">Authentication succeeded</Message>
+<Message from="stancer" to="bank">Asks for the authorization</Message>
+<Message from="bank" to="stancer">Funds held</Message>
+<Message from="server" to="stancer" highlight>Checks `authorized`, then captures</Message>
+</Sequence>
 
-## The flow
+## 1. Ask for the authentication
 
-<Steps>
-<Step title="Server-side creation">
-You create a customer (`POST /v2/customers/`), then a payment intent (`POST /v2/payment_intents/`). To split authorization and charge, pass `capture: false`.
-</Step>
-<Step title="Card entry in the Stancer page">
-The payer enters their card in the hosted page, shown in an iframe or after a redirect.
-</Step>
-<Step title="Authentication with the bank">
-If the card and the bank require it, Stancer opens a 3-D Secure window. The bank sends the result back to Stancer.
-</Step>
-<Step title="Authorization">
-If authentication succeeds, Stancer requests authorization: the bank holds the amount without charging it. The payment intent becomes `authorized`.
-</Step>
-<Step title="Capture">
-Your server checks the status (`GET /v2/payment_intents/{id}`), then captures (`POST /v2/payment_intents/{id}/capture`). See [Capture](/en/guides/capture).
-</Step>
-</Steps>
+<RunsOn side="server" />
 
-<Warning>
-**A successful 3-D Secure is not an authorized payment.** If the payer drops off between authentication and authorization, there is nothing to capture and the order must not be confirmed.
-</Warning>
+You have nothing to add: `threeds` is `required` by default when you [create the payment](/en/guides/card-payment#1-create-the-payment).
 
-<Warning>
-**A payer who closes the browser right after 3-D Secure** sends you no return, but the payment may stay `authorized`: the funds are held and not captured. Handle this case with [webhooks](/en/guides/webhooks) (`payment.authorized`) rather than the redirect.
-</Warning>
+Stancer does not explain the other value, `none`. Keep `required`.
 
-## The `threeds` field
+The bank may also approve without asking the payer anything, when it finds the risk low.
 
-When creating the payment intent, `threeds` is `required` (default) or `none`.
+## 2. Check the authorization
 
-<Undocumented>
-The official guides do not explain what `threeds: "none"` does: when it is accepted, whether it really disables authentication, or what the bank does with an unauthenticated payment (see code `A1` below).
-</Undocumented>
+<RunsOn side="server" />
+
+The payer may give up right after the authentication. Deliver only if the payment is [`authorized`](/en/guides/payment-lifecycle#intent-authorized), [`processing`](/en/guides/payment-lifecycle#intent-processing) or [`captured`](/en/guides/payment-lifecycle#intent-captured).
+
+The [`finalizeOrder`](/en/guides/card-payment#3-check-then-capture) function does this check.
+
+## 3. Read the details
+
+<RunsOn side="server" />
+
+The result is in the `auth` field of the payment. Its `paym_xxx` identifier is in the `payment` field of the payment intent.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payments/paym_xxx \
+  -u stest_xxx:
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/payments/paym_xxx", {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+const { status, auth } = await response.json();
+console.log(status, auth.status);
+```
+
+</CodeGroup>
+
+```json title="Response (excerpt)"
+{
+  "id": "paym_xxx",
+  "status": "authorized",
+  "auth": { "status": "success" }
+}
+```
+
+Reference: [`GET /v2/payments/{id}`](/api/payments/get-payment-v2-payments-id-get).
 
 ## Authentication statuses
 
-The `status` field of the `auth` object gives the state of the authentication:
-
-| Status | Meaning |
+| `auth.status` | Meaning |
 | --- | --- |
-| `available` | Strong customer authentication is possible |
-| `requested` | A strong authentication is waiting for more information |
-| `attempted` | The customer was redirected to their bank for authentication |
-| `success` | Authentication succeeded, processing can continue |
-| `declined` | Authentication declined |
-| `expired` | The authentication session expired after 6 hours |
-| `failed` | Authentication failed |
-| `unavailable` | Strong authentication is not available for this payment method |
+| <Term id="auth-available">available</Term> | The authentication is possible |
+| <Term id="auth-requested">requested</Term> | It is waiting for information |
+| <Term id="auth-attempted">attempted</Term> | The payer is with their bank |
+| <Term id="auth-success">success</Term> | Succeeded, the authorization follows |
+| <Term id="auth-declined">declined</Term> | Declined |
+| <Term id="auth-failed">failed</Term> | Failed |
+| <Term id="auth-expired">expired</Term> | The session expired, after 6 hours |
+| <Term id="auth-unavailable">unavailable</Term> | Not possible with this payment method |
 
-A payment refused for lack of authentication returns code `A1`, "Authentication Required, you must do a 3-D Secure authentication". Other codes are in [Errors and codes](/en/guides/errors).
+The reference also lists `bypassed`, without describing it.
 
-## Testing
+<Note title="Who pays in case of fraud?">
+After a 3-D Secure, the payer's bank takes responsibility for the payment.
+</Note>
 
-| Card | Behaviour |
+## Test
+
+| Card | Expected result |
 | --- | --- |
-| `4000000000003220` | 3DS **required**: refused with `A1` if authentication is not done |
-| `4000000000003055` | Card not enrolled in 3DS, accepted |
-| `4242424242424242` | 3DS not required, accepted |
+| `4000000000003220` | 3-D Secure required, decline [`A1`](/en/guides/decline-codes#code-A1) without it |
+| `4000000000003055` | Card not enrolled, payment accepted |
+| `4242424242424242` | 3-D Secure not required, payment accepted |
 
-Full list: [Test data](/en/guides/test-data).
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Payment lifecycle" icon="flow" href="/en/guides/payment-lifecycle">
+    Every status of a payment.
+  </Card>
+  <Card title="Webhooks" icon="bell" href="/en/guides/webhooks">
+    Get notified, even if the payer closes their tab.
+  </Card>
+  <Card title="Bank declines" icon="declined" href="/en/guides/decline-codes">
+    Find the cause of a decline.
+  </Card>
+</CardGroup>

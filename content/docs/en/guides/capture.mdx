@@ -1,78 +1,131 @@
 ---
-title: Authorize first, capture later
-sidebarTitle: Capture
-description: Create an authorized payment without charging it, capture it through the API or the User Area, and follow the statuses up to captured.
+title: Charge later with a delayed capture
+sidebarTitle: Delayed capture
+description: Hold the funds when the order is placed, charge the payer when the parcel leaves.
 sources:
-  - label: API, capturing payments
+  - label: "API, capturing payments"
     href: https://docs.stancer.com/en/API.html#capturing-payments
-  - label: API, payment status
+  - label: "API, payment status"
     href: https://docs.stancer.com/en/API.html#payment-status
+  - label: "SDK"
+    href: https://docs.stancer.com/en/CMS/SDK.html
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-By default (`capture: true`), an authorized payment is captured automatically. With `capture: false`, the bank holds the funds and you decide when to charge, for example when the order is ready to ship.
+<CaptureCalendar caption="You have 7 days to capture." />
 
-## When a payment stays `authorized`
+## 1. Hold the funds
 
-- The payment intent was created with `capture: false`.
-- The flow was interrupted although the payer had completed 3-D Secure.
+<RunsOn side="server" />
 
-In both cases you must capture by hand, otherwise the authorization **expires after 7 days**.
+Create the payment with `capture: false`. The payer goes through the same steps.
 
-## Capture through the API
+<CodeGroup>
 
-For payment intents created with `capture: false`.
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
+  -d '{"amount": 4990, "currency": "eur", "order_id": "1042", "capture": false}'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": order.paymentKey, // a UUID stored with the order
+  },
+  body: JSON.stringify({
+    amount: 4990,
+    currency: "eur",
+    order_id: "1042",
+    capture: false,
+  }),
+});
+const paymentIntent = await response.json();
+```
+
+</CodeGroup>
+
+Once the payer is done, the payment is [`authorized`](/en/guides/payment-lifecycle#payment-authorized): nothing is charged yet.
+
+<Tip>
+Always send `capture`. Its default value differs between the API and the SDKs.
+</Tip>
+
+## 2. Capture when you ship
+
+<RunsOn side="server" />
+
+Call [`POST /v2/payment_intents/{id}/capture`](/api/payment-intents/capture-payment-intent). The request has no body: the whole amount is charged.
 
 <CodeGroup>
 
 ```bash title="curl"
 curl -X POST https://api.stancer.com/v2/payment_intents/pi_xxx/capture \
-  -u stest_xxx:
+  -u stest_xxx: \
+  -H "Idempotency-Key: 0c9d5e1f-3b7a-4d2c-8e6f-5a4b3c2d1e0f"
 ```
 
 ```ts title="TypeScript"
-const response = await fetch(
-  "https://api.stancer.com/v2/payment_intents/pi_xxx/capture",
+const capture = await fetch(
+  `https://api.stancer.com/v2/payment_intents/${order.paymentIntentId}/capture`,
   {
     method: "POST",
-    headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Idempotency-Key": order.captureKey, // another UUID stored with the order
+    },
   },
 );
+if (!capture.ok) throw new Error(`Stancer answered ${capture.status}`);
 ```
 
 </CodeGroup>
 
-Add an `Idempotency-Key` header: a capture retried after a network drop must not go out twice ([Idempotency](/en/guides/idempotency)).
-
-The payment then goes through:
-
-```text
-authorized → to_capture → capture_sent → captured
+```json title="Response (excerpt)"
+{
+  "id": "pi_xxx",
+  "amount": 4990,
+  "status": "processing"
+}
 ```
 
-`captured` confirms the amount was credited to your account.
+You can also capture from the payment's page in your User Area, without code.
 
-## Capture from the User Area
+## 3. Release the funds if you do not ship
 
-For online payments (Paylink, API, SDK, CMS): open the payment details and click **Capture**.
+<RunsOn side="server" />
 
-## Payment statuses
+[Refund the full amount](/en/guides/refunds) before the capture: no money moves. If you do nothing, the authorization becomes [`expired`](/en/guides/payment-lifecycle#payment-expired) after 7 days.
 
-| Status | Meaning |
-| --- | --- |
-| `authorized` | The bank authorized the payment, it is only processed after a capture request |
-| `to_capture` | Authorized, the money will be processed within the day |
-| `capture_sent` | Capture in progress: the payment can no longer be cancelled, refunds must wait for the capture to end |
-| `captured` | The amount has been credited to your account |
-| `disputed` | The payer disputed the payment after its capture |
-| `expired` | The authorization was not captured and expired after 7 days |
-| `failed` | Failed, see the `response` field |
-| `refused` | The payment was refused |
+<Warning title="More than 7 days before you ship?">
+[Save the card](/en/guides/saved-card) and create the payment the day the parcel leaves.
+</Warning>
 
-<Undocumented>
-The statuses above belong to the `payment` object. The `payment_intent` object has its own list in the specification (`require_payment_method`, `require_authentication`, `require_authorization`, `authorized`, `processing`, `captured`, `canceled`, `unpaid`), which the guides do not describe. Yet the official 3-D Secure guide says the *payment intent* moves to `to_capture`, a value missing from its list. How the two objects map is not documented.
+## Test
 
-The guide also writes the route in the singular (`/payment_intent/<pi_id>/capture`); the specification uses `/v2/payment_intents/{id}/capture`, which this guide follows.
-</Undocumented>
+1. Create a payment with `capture: false` and pay with `4000002500000003`.
+2. Read it: its status is `authorized`.
+3. Capture it: its status becomes [`processing`](/en/guides/payment-lifecycle#intent-processing).
 
-The specification also has `POST /v2/payments/{id}/capture` and `POST /v2/checkout/{id}/capture`. When to use one rather than another is not explained: the official guides only speak of `payment_intents`.
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Payment lifecycle" icon="flow" href="/en/guides/payment-lifecycle">
+    Every status of a payment.
+  </Card>
+  <Card title="Refunds" icon="refund" href="/en/guides/refunds">
+    Refund all or part of a payment.
+  </Card>
+  <Card title="Idempotency" icon="repeat" href="/en/guides/idempotency">
+    Retry a request without charging twice.
+  </Card>
+</CardGroup>
