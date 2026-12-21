@@ -63,7 +63,7 @@ export interface SiteMessages {
 
 const fr: SiteMessages = {
 	siteName: "stancer-docs",
-	wordmark: ["stancer", "-docs"],
+	wordmark: ["stancer", ""],
 	homeTitle: "Documentation développeur Stancer (non officielle)",
 	homeAria: "Accueil de stancer-docs",
 	brandBy: "par voila.dev",
@@ -119,7 +119,7 @@ const fr: SiteMessages = {
 
 const en: SiteMessages = {
 	siteName: "stancer-docs",
-	wordmark: ["stancer", "-docs"],
+	wordmark: ["stancer", ""],
 	homeTitle: "Stancer developer documentation (unofficial)",
 	homeAria: "stancer-docs home",
 	brandBy: "by voila.dev",
