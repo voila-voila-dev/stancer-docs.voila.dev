@@ -1,31 +1,42 @@
 ---
-title: Refund a payment, fully or partially
+title: Refund a payment
 sidebarTitle: Refunds
-description: The refund routes of API v2, partial refunds and the statuses of a refund.
+description: Give back all or part of a payment with a single call.
 sources:
-  - label: Refunds
+  - label: "Refunds"
     href: https://docs.stancer.com/en/Concepts/Refunds.html
-  - label: Official OpenAPI specification
+  - label: "SDK"
+    href: https://docs.stancer.com/en/CMS/SDK.html
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: OpenAPI specification
     href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Stancer allows two kinds of refund: **full** (the whole purchase amount) or **partial** (part of it, for example as a goodwill gesture).
+<StatusFlow caption="The refund leaves within 24 hours.">
+<Status name="to_refund" tone="active">Requested</Status>
+<Status name="refund_sent">In progress</Status>
+<Status name="refunded" tone="success">Payer refunded</Status>
+</StatusFlow>
 
-<Undocumented>
-For the API, the official Refunds page links to a "Refunds" section of the technical documentation that **does not exist** in the API v2 page. This guide therefore relies on the OpenAPI specification alone: the routes and their fields are certain, their exact behaviour is not.
-</Undocumented>
+## 1. Check the payment status
 
-## The routes
+<RunsOn side="server" />
 
-The specification offers two ways to refund:
-
-| Route | Body | Required |
+| [Payment status](/en/guides/payment-lifecycle#payment-statuses) | Full refund | Partial refund |
 | --- | --- | --- |
-| `POST /v2/refunds/` | `payment`, `amount` | `payment` |
-| `POST /v2/payment_intents/{id}/refund` | `amount` | no field |
+| [`authorized`](/en/guides/payment-lifecycle#payment-authorized) | Yes, no money moves | No |
+| [`capture_sent`](/en/guides/payment-lifecycle#payment-capture_sent) | Wait for the capture to end | Wait for the capture to end |
+| [`captured`](/en/guides/payment-lifecycle#payment-captured) | Yes | Yes |
 
-Both `amount` fields are integers between 0 and 4,294,967,295.
+A payment is usually captured 24 hours after the authorization.
+
+## 2. Request the refund
+
+<RunsOn side="server" />
+
+Call [`POST /v2/refunds/`](/api/refunds/create-refund) with the `paym_xxx` identifier. It is in the `payment` field of the payment intent. Without `amount`, you refund everything.
 
 <CodeGroup>
 
@@ -33,51 +44,86 @@ Both `amount` fields are integers between 0 and 4,294,967,295.
 curl https://api.stancer.com/v2/refunds/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
-  -d '{"payment": "paym_xxx", "amount": 50}'
+  -H "Idempotency-Key: 2e8c4b1a-6d3f-4a7e-b5c0-9f1d2e3a4b5c" \
+  -d '{"payment": "paym_xxx", "amount": 1500}'
 ```
 
-```ts title="TypeScript"
-const response = await fetch("https://api.stancer.com/v2/refunds/", {
-  method: "POST",
-  headers: {
-    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
-    "Content-Type": "application/json",
-    "Idempotency-Key": crypto.randomUUID(),
-  },
-  body: JSON.stringify({ payment: "paym_xxx", amount: 50 }),
-});
-const refund = await response.json();
+```ts title="refund-payment.ts"
+/** Refunds a payment: all of it, or `amount` cents. */
+export async function refundPayment(refund: {
+  payment: string; // paym_xxx
+  amount?: number;
+  idempotencyKey: string; // a UUID stored with the refund request
+}): Promise<{ id: string; status: string }> {
+  const response = await fetch("https://api.stancer.com/v2/refunds/", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": refund.idempotencyKey,
+    },
+    body: JSON.stringify({ payment: refund.payment, amount: refund.amount }),
+  });
+  if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+  return response.json();
+}
 ```
 
 </CodeGroup>
 
-<Undocumented>
-- **Without `amount`**: the specification makes it optional, without saying whether leaving it out triggers a full refund.
-- **Which route to use**: nothing explains when to go through `/v2/refunds/` or `/v2/payment_intents/{id}/refund`. There are also `/v2/payments/{id}/refund` and `/v2/checkout/{id}/refund`.
-- **Several partial refunds** on the same payment: not described.
-</Undocumented>
+```json title="Response (excerpt)"
+{
+  "id": "refd_xxx",
+  "payment": "paym_xxx",
+  "amount": 1500,
+  "currency": "eur",
+  "status": "to_refund"
+}
+```
 
-To list a payment's refunds: `GET /v2/payment_intents/{id}/refunds` or `GET /v2/payments/{id}/refunds`.
+<Warning title="A refund cannot be canceled">
+Ask for a confirmation before you call the API.
+</Warning>
 
-## Refund statuses
+## 3. Follow the refund
 
-| Status (API) | User Area label | Meaning |
-| --- | --- | --- |
-| `to_refund` | To refund | Refund executed within the next 24 hours |
-| `awaiting_approval` | Waiting approval | Manual check, required for large amounts: may take a few days |
-| `refund_sent` | Refund sent | Being executed |
-| `refunded` | Refunded | The payer was refunded |
-| `payment_canceled` | Payment canceled | The original payment was cancelled |
-| `failed` | Failed | The refund failed |
-| `not_honored` | Not Honored | The payer's bank refused the refund |
+<RunsOn side="server" />
 
-The "API" column comes from the specification's `RefundStatus` enum; the mapping to the User Area labels is ours, made on meaning, as the official docs do not give it.
+Read it again with [`GET /v2/refunds/{id}`](/api/refunds/get-refund).
 
-<Note>
-A payment in `capture_sent` cannot be refunded yet: wait for the capture to end (payment statuses, [Capture](/en/guides/capture)).
-</Note>
+| `refund.status` | Meaning |
+| --- | --- |
+| <Term id="refund-to_refund">to_refund</Term> | Leaves within 24 hours |
+| <Term id="refund-awaiting_approval">awaiting_approval</Term> | Large amount, checked by hand: a few days |
+| <Term id="refund-refund_sent">refund_sent</Term> | In progress |
+| <Term id="refund-refunded">refunded</Term> | Payer refunded |
+| <Term id="refund-payment_canceled">payment_canceled</Term> | The payment was canceled |
+| <Term id="refund-not_honored">not_honored</Term> | Declined by the payer's bank |
+| <Term id="refund-failed">failed</Term> | Failed |
 
-## Outside the API
+## Good to know
 
-From the User Area (Payments or Customers pages, "Refund" button) or with the Stancer terminal and your merchant card. Details are on the official page.
+- Stancer does not email the payer for a refund made through the API. Tell them.
+- If your Stancer balance is empty, the amount is debited from your bank account.
+- A card that expired long ago can make the refund fail.
+
+## Test
+
+1. Pay €49.90 with `4000000000000077`, a card captured right away.
+2. Refund €15.
+
+Expected result: a `refd_xxx` refund, with the status `to_refund`.
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Payouts" icon="payout" href="/en/guides/payouts">
+    Match each transfer with your sales.
+  </Card>
+  <Card title="Disputes" icon="dispute" href="/en/guides/disputes">
+    Respond within 30 days.
+  </Card>
+  <Card title="Idempotency" icon="repeat" href="/en/guides/idempotency">
+    Retry a request without charging twice.
+  </Card>
+</CardGroup>

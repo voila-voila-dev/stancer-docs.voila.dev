@@ -1,0 +1,127 @@
+---
+title: Follow your payouts
+sidebarTitle: Payouts
+description: Stancer sends you what you collect by bank transfer. Find the sales each transfer contains.
+sources:
+  - label: "Payouts"
+    href: https://docs.stancer.com/en/Concepts/Payouts.html
+  - label: "API, status and codes"
+    href: https://docs.stancer.com/en/API.html#api-status-and-codes
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<StatusFlow caption="Everything is automatic: you have nothing to request.">
+<Status name="pending" tone="active">Being validated</Status>
+<Status name="to_pay">Ready to leave</Status>
+<Status name="sent">Transfer sent</Status>
+<Status name="paid" tone="success">Received by your bank</Status>
+</StatusFlow>
+
+## When the money arrives
+
+- Stancer keeps what you collect for 7 days, from the day it receives the funds.
+- The transfer leaves on a business day, minus the fees.
+- Refunds and disputes are deducted too.
+
+## 1. List the payouts
+
+<RunsOn side="server" />
+
+Call [`GET /v2/payouts/`](/api/payouts/list-payouts).
+
+<CodeGroup>
+
+```bash title="curl"
+curl -G https://api.stancer.com/v2/payouts/ \
+  -u sprod_xxx: \
+  -d created=2026-12-01T00:00:00Z
+```
+
+```ts title="TypeScript"
+const url = new URL("https://api.stancer.com/v2/payouts/");
+url.searchParams.set("created", "2026-12-01T00:00:00Z");
+
+const response = await fetch(url, {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+const { payouts = [] } = await response.json();
+```
+
+</CodeGroup>
+
+```json title="A payout (excerpt)"
+{
+  "id": "pout_xxx",
+  "reference": "xxx",
+  "amount": 4890,
+  "fees": 83,
+  "fees_vat": 17,
+  "currency": "eur",
+  "status": "paid",
+  "date_bank": "2026-12-21"
+}
+```
+
+| Field | Good to know |
+| --- | --- |
+| `amount` | The amount, negative if your refunds exceed your sales |
+| `fees`, `fees_vat` | The fees and their VAT |
+| `reference` | The payout reference |
+| `date_bank` | The bank date |
+
+## 2. Find the sales
+
+<RunsOn side="server" />
+
+Three calls give the details of a transfer:
+
+- [`GET /v2/payouts/{id}/payments`](/api/payouts/list-payout-payments): the payments;
+- [`GET /v2/payouts/{id}/refunds`](/api/payouts/list-payout-refunds): the refunds;
+- [`GET /v2/payouts/{id}/disputes`](/api/payouts/list-payout-disputes): the disputes.
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payouts/pout_xxx/payments \
+  -u sprod_xxx:
+```
+
+Each payment carries your `order_id`, and its fee in `fee`. The fee is final once the payment is [`captured`](/en/guides/payment-lifecycle#payment-captured).
+
+## 3. Watch for failures
+
+<RunsOn side="server" />
+
+| `payout.status` | Meaning |
+| --- | --- |
+| <Term id="payout-pending">pending</Term> | Being validated |
+| <Term id="payout-to_pay">to_pay</Term> | Ready to leave |
+| <Term id="payout-sent">sent</Term> | Transfer sent |
+| <Term id="payout-paid">paid</Term> | Received by your bank |
+| <Term id="payout-failed">failed</Term> | Failed: check your User Area, then the support team |
+
+The reference also lists `early` and `error`, without describing them.
+
+## Get the money sooner
+
+Write to support@stancer.com with the `pout_xxx` references and your reason. An early payout costs 2% of the amount, and the answer comes within 48 business hours.
+
+## Test
+
+Payouts do not exist in test. Go live and take a small payment: it is the only way to see the whole journey.
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Refunds" icon="refund" href="/en/guides/refunds">
+    Refund all or part of a payment.
+  </Card>
+  <Card title="Disputes" icon="dispute" href="/en/guides/disputes">
+    Respond within 30 days.
+  </Card>
+  <Card title="Go live" icon="launch" href="/en/guides/go-live">
+    The list to check before you open.
+  </Card>
+</CardGroup>

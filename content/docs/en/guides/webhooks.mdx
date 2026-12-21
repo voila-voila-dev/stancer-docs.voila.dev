@@ -1,31 +1,30 @@
 ---
-title: Receive webhooks and verify their signature
+title: Receive webhooks
 sidebarTitle: Webhooks
-description: Declare an endpoint, answer correctly, verify the HMAC SHA256 signature, know the events and the delivery limits.
+description: Stancer notifies your server at each step of a payment, even when the payer does not come back to your site.
 sources:
-  - label: API, webhooks
+  - label: "API, webhooks"
     href: https://docs.stancer.com/en/API.html#webhooks
-  - label: Official OpenAPI specification
+  - label: OpenAPI specification
     href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Webhooks let Stancer notify you during the payment flow, without relying on the browser's return. They are currently **synchronous**: the event is sent within the payment flow, and you act before it continues.
+<Sequence actors={["payer", "server", "stancer", "bank"]} caption="The payer is gone, the order is collected all the same.">
+<Message from="payer" to="stancer">Types their card</Message>
+<Message from="stancer" to="bank">Asks for the authorization</Message>
+<Message from="bank" to="stancer">Funds held</Message>
+<Message from="payer">Closes their tab</Message>
+<Message from="stancer" to="server" highlight>Sends `payment.authorized`</Message>
+<Message from="server" to="stancer" highlight>Asks for the capture</Message>
+<Message from="server" to="stancer">Answers `204`</Message>
+</Sequence>
 
-## Why you need them
+## 1. Declare your URL
 
-The payer may close their browser **after** authorization and before coming back to your site. The bank has held the funds, but you received no redirect. The `payment.authorized` webhook lets you capture and finalize the order anyway.
+<RunsOn side="server" />
 
-The flow with webhooks, according to the official docs:
-
-1. Stancer redirects the payer to your site.
-2. Stancer sends the `payment.authorized` webhook.
-3. You receive the event and request the capture.
-4. Stancer performs the capture.
-5. Stancer sends the `payment.to_captured` webhook.
-6. You receive the confirmation and finalize the order.
-
-## Declare the endpoint
+Once per environment, with [`POST /v2/webhooks/`](/api/webhooks/create-webhook). The URL must have a valid HTTPS certificate.
 
 <CodeGroup>
 
@@ -45,107 +44,153 @@ const response = await fetch("https://api.stancer.com/v2/webhooks/", {
   },
   body: JSON.stringify({ url: "https://example.org/stancer/webhooks/" }),
 });
-const { id, secret } = await response.json(); // we_xxx, secret
+const { id, secret } = await response.json();
 ```
 
 </CodeGroup>
 
-Only `url` is required; `enabled` defaults to `true`. Keep the returned `secret` (in a secret manager, never in code).
-
-## Answer an event
-
-Stancer sends a `POST` to your URL. Your endpoint must:
-
-- present a **valid HTTPS certificate**;
-- answer **`200 OK`** or **`204 No Content`**.
-
-Any other code is an error: the event is retried with a growing delay, **15 attempts over about a day and a half** (from 15 seconds for the first to about 1 day 11 h 31 in total), then dropped.
-
-The event body:
-
-```json
+```json title="Response"
 {
-  "id": "evt_xxx",
-  "type": "<object_type>.<event>",
-  "data": {}
+  "id": "we_xxx",
+  "url": "https://example.org/stancer/webhooks/",
+  "enabled": true,
+  "secret": "xxx"
 }
 ```
 
-`data` holds the same object as `GET /v2/<object_type>/<object_id>`.
+Store `secret` with your other secrets: it proves that the events come from Stancer.
 
-## Verify the signature
+## 2. Verify the signature
 
-Each request is signed with the endpoint's `secret`. The signature is an **HMAC SHA256** of `<timestamp>.<request body>`, sent in the **`Stancer-Signature`** header, as `t=<timestamp>,v1=<signature>`.
+<RunsOn side="server" />
 
-Here is the TypeScript version of the official Python example:
+Each event comes with this header:
+
+<HeaderAnatomy name="Stancer-Signature">
+<HeaderPart value="t=1766354400">The time it was sent, in seconds. Reject it after one minute.</HeaderPart>
+<HeaderPart value="v1=5f2b8c…">The HMAC SHA256 of `t`, a dot and the body received.</HeaderPart>
+</HeaderAnatomy>
 
 ```ts title="verify-stancer-signature.ts"
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const MAX_AGE_SECONDS = 60;
 
-/** Throws unless `signatureHeader` is a fresh, valid `v1` signature of `rawBody`. */
-export function verifyStancerSignature(
-  secret: string, // hex, as returned when the endpoint was created
-  rawBody: string, // the request body exactly as received
-  signatureHeader: string, // the Stancer-Signature header
+/** Whether `header` is a fresh, valid `v1` signature of `rawBody`. */
+export function isSignedByStancer(
+  secret: string, // hex, as returned when the webhook was created
+  rawBody: string, // the body exactly as received
+  header: string, // the Stancer-Signature header
   nowSeconds = Math.floor(Date.now() / 1000),
-): void {
+): boolean {
   const parts = new Map(
-    signatureHeader.split(",").map((part) => {
-      const [key = "", value = ""] = part.split("=");
+    header.split(",").map((part) => {
+      const [key = "", value = ""] = part.trim().split("=");
       return [key, value] as const;
     }),
   );
   const timestamp = Number(parts.get("t"));
-  const expected = parts.get("v1");
-  if (!Number.isInteger(timestamp) || !expected) {
-    throw new Error("Malformed signature");
-  }
-  if (nowSeconds - timestamp > MAX_AGE_SECONDS) {
-    throw new Error("Expired signature");
+  const received = Buffer.from(parts.get("v1") ?? "", "hex");
+  if (!Number.isInteger(timestamp) || nowSeconds - timestamp > MAX_AGE_SECONDS) {
+    return false;
   }
   const computed = createHmac("sha256", Buffer.from(secret, "hex"))
     .update(`${timestamp}.${rawBody}`)
-    .digest("hex");
-  const valid =
-    computed.length === expected.length &&
-    timingSafeEqual(Buffer.from(computed), Buffer.from(expected));
-  if (!valid) {
-    throw new Error("Invalid signature");
+    .digest();
+  return received.length === computed.length && timingSafeEqual(received, computed);
+}
+```
+
+<Warning title="Sign the raw body">
+Read the body as text before you parse it as JSON: one different space and the signature no longer matches.
+</Warning>
+
+Versions other than `v1` may be added to the header. Ignore the ones you do not know.
+
+## 3. Handle the event
+
+<RunsOn side="server" />
+
+The complete object is in `data`, as the API returns it:
+
+```json title="Event (excerpt)"
+{
+  "id": "evt_xxx",
+  "type": "payment.authorized",
+  "data": {
+    "id": "paym_xxx",
+    "payment_intent": "pi_xxx",
+    "status": "authorized"
   }
 }
 ```
 
-Three rules from the official docs:
+Answer `200` or `204` once the work is done. Any other code triggers a retry.
 
-- Reject a timestamp that is too old (for example over **1 minute**), against replay attacks.
-- Only `v1` signatures exist today, but your code must handle **several versions** in the same header and ignore those it does not know.
-- Validate with the **highest version** your environment supports.
+```ts title="TypeScript"
+export async function POST(request: Request): Promise<Response> {
+  const rawBody = await request.text();
+  const signature = request.headers.get("Stancer-Signature") ?? "";
+  if (!isSignedByStancer(process.env.STANCER_WEBHOOK_SECRET!, rawBody, signature)) {
+    return new Response(null, { status: 400 });
+  }
 
-## Available events
+  const event = JSON.parse(rawBody);
+  if (event.type === "payment.authorized") {
+    const order = await findOrderByPaymentIntent(event.data.payment_intent);
+    if (order) await finalizeOrder(order);
+  }
+  return new Response(null, { status: 204 });
+}
+```
+
+`finalizeOrder` is the function of the [card payment](/en/guides/card-payment#3-check-then-capture). It reads the payment before it captures, so the payer's return and the webhook can both call it.
+
+## Plan for failures
+
+<RetryTimeline caption="15 attempts over a day and a half, further and further apart, then the event is dropped." />
+
+| An event can | Your answer |
+| --- | --- |
+| Arrive twice | Ignore an `id` you already handled |
+| Arrive hours later | Read the object from the API before you act |
+| Never arrive | Check at the [payer's return](/en/guides/card-payment#3-check-then-capture) too |
+
+## The events
 
 | Object | Events |
 | --- | --- |
-| `customer` | `created`, `deleted` |
-| `card` | `created` |
-| `mandate` | `created`, `signed` |
-| `payment_intent` | `created`, `updated`, `authorized`, `captured`* |
-| `payment` | `created`, `updated`, `authorized`, `succeeded`, `captured`*, `refused`, `disputed`* |
-| `product` | `created`, `updated`, `deleted` |
-| `price` | `created`, `updated`, `deleted` |
+| `payment` | `created`, `updated`, `authorized`, `succeeded`, `refused` |
+| `payment_intent` | `created`, `updated`, `authorized` |
 | `refund` | `created` |
-| `subscription` | `created`, `updated`, `deleted`, `past_due`, `unpaid`*, `canceled`, `resumed` |
+| `mandate` | `created`, `signed` |
+| `card` | `created` |
+| `customer` | `created`, `deleted` |
+| `subscription` | `created`, `updated`, `deleted`, `past_due`, `canceled`, `resumed` |
+| `product`, `price` | `created`, `updated`, `deleted` |
 
-\* "async mode: currently not available" according to the official docs.
+<Note title="Not available yet">
+`payment.captured`, `payment.disputed`, `payment_intent.captured` and `subscription.unpaid`. To follow a capture or a [dispute](/en/guides/disputes), query the API.
+</Note>
 
-<Danger>
-Webhooks are provided on a **best effort** basis. There is no guarantee of **delivery** (an event may never arrive), **latency** (seconds to several hours) or **uniqueness** (an event may arrive several times). Deduplicate on `id` and recheck the state through the API before any final action.
-</Danger>
+## Test
 
-<Undocumented>
-- The official flow mentions the `payment.to_captured` event, missing from the event list.
-- The events marked "async mode: currently not available" are not explained: whether they are sent today is unknown.
-- The official endpoint creation example sends no API key; the specification requires authentication on every route, so this guide adds it.
-- The `product` and `price` objects have events but no route in the v2 specification; `subscription` is only readable, through `GET /v2/customers/{id}/subscriptions`.
-</Undocumented>
+1. Expose your local server over HTTPS with a tunnel, then declare its URL with your `stest_` key.
+2. Create a [card payment](/en/guides/card-payment#1-create-the-payment) and pay with `4000002500000003`.
+3. Close the tab as soon as the payment is confirmed.
+
+Expected result: `payment.authorized` arrives, and the order is captured.
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Payment lifecycle" icon="flow" href="/en/guides/payment-lifecycle">
+    Every status of a payment.
+  </Card>
+  <Card title="Idempotency" icon="repeat" href="/en/guides/idempotency">
+    Retry a request without charging twice.
+  </Card>
+  <Card title="Test data" icon="flask" href="/en/guides/test-data">
+    A card or an IBAN for each response.
+  </Card>
+</CardGroup>

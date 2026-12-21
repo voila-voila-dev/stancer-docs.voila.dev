@@ -1,0 +1,145 @@
+---
+title: Respond to a dispute
+sidebarTitle: Disputes
+description: The payer asks their bank to take the money back. Spot the dispute, then accept it or send your evidence.
+sources:
+  - label: "Disputes"
+    href: https://docs.stancer.com/en/Concepts/Disputes.html
+  - label: "API, webhooks"
+    href: https://docs.stancer.com/en/API.html#webhooks
+  - label: "API, status and codes"
+    href: https://docs.stancer.com/en/API.html#api-status-and-codes
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<Lifecycle caption="You have 30 days to respond to an open dispute.">
+<Stage name="open" tone="active" means="The amount is withdrawn from you, yours to respond">
+<Exit name="accepted" tone="neutral">You accept it</Exit>
+<Exit name="out_of_time">30 days without a response</Exit>
+<Exit name="not_contestable">No response possible</Exit>
+</Stage>
+<Stage name="evidence_pending" means="Your evidence is on its way" />
+<Stage name="evidence_sent" means="Evidence delivered" />
+<Stage name="evidence_verification" means="The banks decide, in about 30 days">
+<Exit name="lost">The payer keeps the money</Exit>
+</Stage>
+<Stage name="won" tone="success" means="You get the amount and the fee back" />
+</Lifecycle>
+
+A payer can dispute up to 13 months after the purchase.
+
+## 1. Spot the disputes
+
+<RunsOn side="server" />
+
+No webhook announces them for now. Query [`GET /v2/disputes/`](/api/disputes/list-disputes) once a day.
+
+<CodeGroup>
+
+```bash title="curl"
+curl -G https://api.stancer.com/v2/disputes/ \
+  -u stest_xxx: \
+  -d created=2026-12-20T00:00:00Z \
+  -d limit=100
+```
+
+```ts title="list-disputes.ts"
+interface Dispute {
+  id: string; // dspt_xxx
+  payment: string; // paym_xxx
+  amount: number;
+  response: string;
+  status: string;
+}
+
+/** Every dispute created since a date, page after page. */
+export async function listDisputes(since: Date): Promise<ReadonlyArray<Dispute>> {
+  const found: Dispute[] = [];
+  for (;;) {
+    const url = new URL("https://api.stancer.com/v2/disputes/");
+    url.searchParams.set("created", since.toISOString());
+    url.searchParams.set("start", String(found.length));
+    url.searchParams.set("limit", "100");
+    const response = await fetch(url, {
+      headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+    });
+    if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+
+    const { range, disputes = [] } = await response.json();
+    found.push(...disputes);
+    if (!range?.has_more || disputes.length === 0) return found;
+  }
+}
+```
+
+</CodeGroup>
+
+```json title="Response (excerpt)"
+{
+  "range": { "start": 0, "limit": 100, "has_more": false },
+  "disputes": [
+    {
+      "id": "dspt_xxx",
+      "payment": "paym_xxx",
+      "amount": 4990,
+      "response": "4853",
+      "status": "open"
+    }
+  ]
+}
+```
+
+The reason is in `response`: look it up in the [dispute codes](/en/guides/decline-codes#card-disputes).
+
+## 2. Respond
+
+Talk to the payer first: a misunderstanding is often settled without the bank.
+
+Then, in your [User Area](https://manage.stancer.com/en), on the My Disputes page:
+
+- You delivered: click “Submit evidence” and attach a receipt, a delivery note or a certificate.
+- The payer is right: accept the dispute.
+
+The API cannot send evidence.
+
+## 3. Follow the decision
+
+<RunsOn side="server" />
+
+Read the dispute again with [`GET /v2/disputes/{id}`](/api/disputes/get-dispute). The decision is final.
+
+| `dispute.status` | Meaning |
+| --- | --- |
+| <Term id="dispute-status-open">open</Term> | Yours to respond, for 30 days |
+| <Term id="dispute-status-evidence_pending">evidence_pending</Term> | Your evidence is on its way |
+| <Term id="dispute-status-evidence_sent">evidence_sent</Term> | Evidence delivered |
+| <Term id="dispute-status-evidence_verification">evidence_verification</Term> | Decision in progress |
+| <Term id="dispute-status-won">won</Term> | Won: you get the amount and the fee back |
+| <Term id="dispute-status-lost">lost</Term> | Lost |
+| <Term id="dispute-status-accepted">accepted</Term> | You accepted it |
+| <Term id="dispute-status-out_of_time">out_of_time</Term> | Too late to respond |
+| <Term id="dispute-status-not_contestable">not_contestable</Term> | No response possible |
+
+<Tip title="Fewer disputes">
+Keep a proof of every delivery, and tell your customers before each [direct debit](/en/guides/sepa-direct-debit).
+</Tip>
+
+## Test
+
+Pay with `4000000000000259` or with the IBAN `BE08510007547063`. Expected result: the payment becomes [`disputed`](/en/guides/payment-lifecycle#payment-disputed).
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Bank declines" icon="declined" href="/en/guides/decline-codes">
+    Find the cause of a decline.
+  </Card>
+  <Card title="Payouts" icon="payout" href="/en/guides/payouts">
+    Match each transfer with your sales.
+  </Card>
+  <Card title="3-D Secure" icon="shield" href="/en/guides/3d-secure">
+    The bank authenticates the payer.
+  </Card>
+</CardGroup>

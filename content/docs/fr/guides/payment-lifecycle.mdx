@@ -1,0 +1,126 @@
+---
+title: Le cycle de vie d’un paiement
+sidebarTitle: Cycle de vie
+description: Tous les statuts d’un paiement, de la carte saisie à l’argent crédité, et quoi faire à chacun.
+sources:
+  - label: "API, statuts de paiement"
+    href: https://docs.stancer.com/fr/API.html#statuts-de-paiement
+  - label: "API, capturer des paiements"
+    href: https://docs.stancer.com/fr/API.html#capturer-des-paiements
+  - label: "Paiements"
+    href: https://docs.stancer.com/fr/Concepts/Payments.html
+  - label: "SDK"
+    href: https://docs.stancer.com/fr/CMS/SDK.html
+  - label: "FAQ partenaire"
+    href: https://docs.stancer.com/fr/api-partner/FAQ.html
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<Lifecycle caption="En trait plein, un paiement qui réussit. En pointillés, les sorties possibles.">
+<Stage means="Le payeur valide sa carte">
+<Exit name="refused">La banque dit non</Exit>
+<Exit name="failed">Erreur technique</Exit>
+</Stage>
+<Stage name="authorized" tone="active" means="Fonds réservés, rien n’est débité">
+<Exit name="expired">Pas de capture en 7 jours</Exit>
+<Exit name="canceled" tone="neutral">Annulé avant le débit</Exit>
+</Stage>
+<Stage name="to_capture" means="Débit prévu dans la journée" />
+<Stage name="capture_sent" means="Débit en cours" />
+<Stage name="captured" tone="success" means="Argent crédité">
+<Exit name="disputed">Le payeur conteste</Exit>
+</Stage>
+</Lifecycle>
+
+## Deux objets, deux statuts
+
+- Le **payment intent** (`pi_xxx`) est votre demande. Vous le créez et le capturez.
+- Le **paiement** (`paym_xxx`) est ce que fait la banque. Son statut est plus précis.
+
+## Les statuts du paiement
+
+| `payment.status` | Sens | Que faire |
+| --- | --- | --- |
+| <Term id="payment-authorized">authorized</Term> | Fonds réservés | [Capturez](/guides/capture) sous 7 jours |
+| <Term id="payment-to_capture">to_capture</Term> | Débit prévu dans la journée | Livrez |
+| <Term id="payment-capture_sent">capture_sent</Term> | Débit en cours, plus d'annulation possible | Attendez avant de [rembourser](/guides/refunds) |
+| <Term id="payment-captured">captured</Term> | Argent crédité sur votre compte Stancer | Suivez le [reversement](/guides/payouts) |
+| <Term id="payment-refused">refused</Term> | Refusé par la banque | Lisez le [code dans `response`](/guides/decline-codes) |
+| <Term id="payment-failed">failed</Term> | Échec technique | Lisez `response`, proposez de réessayer |
+| <Term id="payment-expired">expired</Term> | Pas de capture en 7 jours | Créez un nouveau paiement |
+| <Term id="payment-canceled">canceled</Term> | Annulé avant le débit | Rien |
+| <Term id="payment-disputed">disputed</Term> | Contesté par le payeur | [Répondez](/guides/disputes) sous 30 jours |
+
+## Les statuts du payment intent
+
+| `payment_intent.status` | Sens |
+| --- | --- |
+| <Term id="intent-authorized">authorized</Term> | Fonds réservés, à vous de capturer |
+| <Term id="intent-processing">processing</Term> | Capture demandée, débit en cours |
+| <Term id="intent-captured">captured</Term> | Débité |
+
+La référence cite aussi `require_payment_method`, `require_authentication`, `require_authorization`, `canceled` et `unpaid`. Pour ceux-là, ne livrez pas.
+
+<Note title="Un payment intent n’expire pas">
+Un payeur peut payer un ancien lien. Pour l'empêcher, supprimez le payment intent non payé avec [`DELETE /v2/payment_intents/{id}`](/api/payment-intents/delete-payment-intent).
+</Note>
+
+## Lire les deux statuts
+
+<RunsOn side="server" />
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/pi_xxx \
+  -u stest_xxx:
+
+curl https://api.stancer.com/v2/payments/paym_xxx \
+  -u stest_xxx:
+```
+
+```ts title="TypeScript"
+const headers = { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` };
+
+async function read(path: string) {
+  const response = await fetch(`https://api.stancer.com/v2${path}`, { headers });
+  if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+  return response.json();
+}
+
+const paymentIntent = await read("/payment_intents/pi_xxx");
+// `payment` is empty until the payer has tried to pay.
+const payment = paymentIntent.payment
+  ? await read(`/payments/${paymentIntent.payment}`)
+  : undefined;
+console.log(paymentIntent.status, payment?.status, payment?.response);
+```
+
+</CodeGroup>
+
+Références : [`GET /v2/payment_intents/{id}`](/api/payment-intents/get-payment-intent) et [`GET /v2/payments/{id}`](/api/payments/get-payment-v2-payments-id-get).
+
+## Tester
+
+| Carte | Statut du paiement |
+| --- | --- |
+| `4000002500000003` | `authorized` |
+| `4000000000000077` | `captured` |
+| `4000000000000002` | `refused` |
+| `4000000000000259` | `disputed` |
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks">
+    Soyez prévenu, même si le payeur ferme son onglet.
+  </Card>
+  <Card title="Remboursements" icon="refund" href="/guides/refunds">
+    Remboursez tout ou partie d’un paiement.
+  </Card>
+  <Card title="Reversements" icon="payout" href="/guides/payouts">
+    Rapprochez chaque virement de vos ventes.
+  </Card>
+</CardGroup>
