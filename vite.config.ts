@@ -36,14 +36,24 @@ export default defineConfig({
 				// Every page is prerendered and served as a static asset: no server runs.
 				enabled: true,
 				crawlLinks: true,
+				// Only `/404` starts the crawl, and its links lead to every page. Two first
+				// requests at once race the server's cold start, and a failed one is never retried.
+				autoStaticPathsDiscovery: false,
 				// `/quickstart.html` served at `/quickstart`: slashless URLs, as canonical.
 				autoSubfolderIndex: false,
 				failOnError: true,
 				concurrency: 8,
 				retryCount: 2,
 				retryDelay: 500,
-				// In-page anchors would only re-render the same route.
-				filter: (page) => !page.path.includes("#"),
+				// A link to an anchor leads to a page already crawled. The crawler lists it for
+				// the sitemap before it asks this filter, so it is taken out of there too.
+				filter: (page) => {
+					const anchor = page.path.includes("#");
+					if (anchor) {
+						page.sitemap = { ...page.sitemap, exclude: true };
+					}
+					return !anchor;
+				},
 			},
 			pages: [
 				// The index routes' slashed ids, which `/en` and `/api` already serve.
