@@ -16,7 +16,7 @@ export function Brand({ locale }: { locale: Locale }) {
 			<img src="/favicon.svg" alt="" width={24} height={24} className="size-6 rounded-md" />
 			<span className="font-mono font-semibold text-foreground text-sm tracking-tight">
 				{head}
-				<span className="text-brand">{tail}</span>
+				<span className="text-site-accent">{tail}</span>
 			</span>
 			<span className="hidden text-muted-foreground text-xs sm:inline">{messages.brandBy}</span>
 		</DocsLink>

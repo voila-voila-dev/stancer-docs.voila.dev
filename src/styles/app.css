@@ -58,14 +58,14 @@
 }
 
 @theme inline {
-	--color-brand: var(--brand);
+	--color-site-accent: var(--site-accent);
 }
 
 /* The site's own identity: an emerald accent on the achromatic theme, the
  * colour of the `{ }` mark. Lighter in the dark theme, so it keeps its contrast. */
 :root {
-	--brand: light-dark(oklch(0.6 0.13 163), oklch(0.76 0.14 163));
-	--primary: var(--brand);
+	--site-accent: light-dark(oklch(0.6 0.13 163), oklch(0.76 0.14 163));
+	--primary: var(--site-accent);
 	--primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0.02 163));
-	--ring: var(--brand);
+	--ring: var(--site-accent);
 }
