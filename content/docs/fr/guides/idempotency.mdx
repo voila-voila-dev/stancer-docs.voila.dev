@@ -1,20 +1,40 @@
 ---
-title: Rejouer une requête sans payer deux fois
+title: Rejouer une requête sans débiter deux fois
 sidebarTitle: Idempotence
-description: L'en-tête Idempotency-Key, ses deux règles, les réponses de l'API selon le moment du rejeu et ses limites de 24 heures.
+description: Une coupure réseau ne dit pas si le paiement est passé. Avec une clé d’idempotence, vous renvoyez la requête sans risque.
 sources:
-  - label: API, idempotence des appels
+  - label: "API, idempotence des appels"
     href: https://docs.stancer.com/fr/API.html#idempotence-des-appels
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Une coupure réseau peut interrompre votre requête **alors que l'API continue de l'exécuter**. Si vous la renvoyez, vous risquez deux payment intents ou deux captures. L'en-tête `Idempotency-Key` garantit que l'opération n'est **exécutée qu'une fois**, quel que soit le nombre d'envois avec la même clé.
+<Sequence actors={["server", "stancer"]} caption="Même clé, même réponse : un seul paiement est créé.">
+<Message from="server" to="stancer" highlight>Crée le paiement, avec la clé A</Message>
+<Message from="stancer">Crée `pi_xxx`</Message>
+<Message from="stancer" to="server">La réponse se perd</Message>
+<Message from="server" to="stancer" highlight>Renvoie la requête, avec la clé A</Message>
+<Message from="stancer" to="server">Rend la même réponse, `pi_xxx`</Message>
+</Sequence>
 
-L'en-tête est **facultatif** et accepté sur toutes les requêtes autres que `GET`. La doc officielle recommande de l'utiliser sur tout endpoint à effet financier : création de payment intent, capture, remboursement.
+## 1. Créer une clé par opération
 
-## Envoyer une clé
+<RunsOn side="server" />
 
-Générez un identifiant unique **avant** le premier envoi (un UUID v4 convient) et réutilisez-le à chaque nouvel essai.
+Générez un UUID et enregistrez-le avec la commande, avant le premier envoi.
+
+| Situation | Clé |
+| --- | --- |
+| Vous renvoyez la même requête | La même |
+| Vous lancez une autre opération | Une nouvelle |
+| Vous corrigez une requête refusée | Une nouvelle |
+
+## 2. Envoyer la clé
+
+<RunsOn side="server" />
+
+Ajoutez l'en-tête `Idempotency-Key` à toute requête qui déplace de l'argent : [création](/api/payment-intents/create-payment-intent), [capture](/api/payment-intents/capture-payment-intent), [remboursement](/api/refunds/create-refund). Il est accepté partout, sauf sur `GET`.
 
 <CodeGroup>
 
@@ -23,54 +43,87 @@ curl https://api.stancer.com/v2/payment_intents/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
-  -d '{"amount": 100, "currency": "eur", "customer": "cust_xxx"}'
+  -d '{"amount": 4990, "currency": "eur", "capture": false}'
 ```
 
-```ts title="TypeScript"
-const idempotencyKey = crypto.randomUUID(); // generated once per operation
+```ts title="post-with-retry.ts"
+const MAX_ATTEMPTS = 5;
 
-async function createPaymentIntent() {
-  return fetch("https://api.stancer.com/v2/payment_intents/", {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": idempotencyKey, // the same key on every retry
-    },
-    body: JSON.stringify({ amount: 100, currency: "eur", customer: "cust_xxx" }),
-  });
+/** Posts to Stancer, and sends the same key again after a cut or a `409`. */
+export async function postWithRetry(
+  path: string,
+  body: object,
+  idempotencyKey: string,
+  firstDelayMs = 500,
+): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetch(`https://api.stancer.com/v2${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify(body),
+    }).catch((error: unknown) => {
+      if (attempt === MAX_ATTEMPTS) throw error;
+      return undefined; // the network failed: we do not know what happened
+    });
+
+    if (response && response.status !== 409) return response;
+    if (response && attempt === MAX_ATTEMPTS) return response;
+    await new Promise((resolve) => setTimeout(resolve, firstDelayMs * 2 ** (attempt - 1)));
+  }
 }
 ```
 
 </CodeGroup>
 
-## Les deux règles
+## 3. Attendre après un 409
 
-- **Stable** : tous les renvois d'une même opération utilisent la **même** clé.
-- **Unique par opération** : une nouvelle opération exige une **nouvelle** clé.
+<RunsOn side="server" />
 
-## Ce que répond l'API
+<Sequence actors={["server", "stancer"]} caption="Le 409 veut dire : la première requête tourne encore.">
+<Message from="server" to="stancer" highlight>Crée le paiement, avec la clé A</Message>
+<Message from="server" to="stancer" highlight>Renvoie trop vite, avec la clé A</Message>
+<Message from="stancer" to="server">Répond `409`</Message>
+<Message from="server">Attend un peu</Message>
+<Message from="server" to="stancer" highlight>Renvoie, avec la clé A</Message>
+<Message from="stancer" to="server">Rend la réponse, `pi_xxx`</Message>
+</Sequence>
 
-| Situation | Réponse |
-| --- | --- |
-| Clé jamais vue | L'opération s'exécute. Sa réponse complète (statut, en-têtes, corps) est conservée **24 heures** |
-| Clé connue, opération en cours | `409 Conflict` |
-| Clé connue, opération terminée | La réponse conservée, à l'identique, sans réexécution |
-
-Le `409` a ce corps :
-
-```json
+```json title="Réponse 409"
 {
   "detail": "Duplicated request detected, previous one still in progress, retry later"
 }
 ```
 
-Sur un `409`, réessayez plus tard avec un délai croissant (backoff exponentiel) : une fois la première requête terminée, vous recevez sa réponse.
+Allongez l'attente à chaque essai, comme le fait `postWithRetry`.
 
-<Danger>
-**Une erreur est conservée aussi.** Si la première réponse était un `422` (corps invalide), chaque renvoi avec la même clé renvoie le même `422`. Pour retenter l'**opération**, corrigez le corps **et** générez une nouvelle clé.
-</Danger>
+## Les deux pièges
 
-<Danger>
-**Au-delà de 24 heures**, la clé est oubliée et un renvoi tardif devient une nouvelle opération. Si vos reprises peuvent dépasser ce délai (file d'attente, traitement par lots), dédoublonnez de votre côté.
-</Danger>
+<Warning title="Une erreur est gardée aussi">
+Après un `422`, la même clé rend le même `422`. Corrigez le corps et prenez une nouvelle clé.
+</Warning>
+
+<Warning title="Une clé dure 24 heures">
+Ensuite, la même requête crée une nouvelle opération. Avant de relancer plus tard, cherchez le paiement par votre `order_id` avec [`GET /v2/payment_intents/`](/api/payment-intents/list-payment-intents).
+</Warning>
+
+## Tester
+
+Envoyez deux fois la commande curl ci-dessus. Résultat attendu : le même `id` dans les deux réponses.
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Erreurs API" icon="warning" href="/guides/errors">
+    Sachez quand corriger, quand réessayer.
+  </Card>
+  <Card title="Capture différée" icon="hourglass" href="/guides/capture">
+    Réservez les fonds, débitez à l’expédition.
+  </Card>
+  <Card title="Remboursements" icon="refund" href="/guides/refunds">
+    Remboursez tout ou partie d’un paiement.
+  </Card>
+</CardGroup>

@@ -1,0 +1,84 @@
+---
+title: Passer en production
+sidebarTitle: Mise en production
+description: Changez de clé, refaites votre webhook, encaissez un petit montant. Voici la liste à vérifier avant.
+sources:
+  - label: "Mise en place des services"
+    href: https://docs.stancer.com/fr/GetStarted.html
+  - label: "API, concepts clés"
+    href: https://docs.stancer.com/fr/API.html#concepts-cles
+  - label: "API, webhooks"
+    href: https://docs.stancer.com/fr/API.html#webhooks
+  - label: "FAQ partenaire"
+    href: https://docs.stancer.com/fr/api-partner/FAQ.html
+  - label: "FAQ"
+    href: https://docs.stancer.com/fr/FAQ.html
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<StatusFlow caption="Le code ne change pas, seule la clé change.">
+<Status name="stest_xxx" tone="active">Vos tests passent</Status>
+<Status name="sprod_xxx">Votre dossier est validé</Status>
+<Status name="1,00 €" tone="success">Un vrai paiement</Status>
+</StatusFlow>
+
+## 1. Vérifier votre intégration
+
+| Vérifiez que | Guide |
+| --- | --- |
+| Votre clé reste sur le serveur | [Clés et environnements](/guides/api-keys#3-garder-la-clé-secrète) |
+| Chaque montant est en centimes | [Paiement par carte](/guides/card-payment#1-créer-le-paiement) |
+| `capture` est toujours envoyé | [Capture différée](/guides/capture) |
+| Une commande n'est livrée qu'après lecture du statut | [Cycle de vie](/guides/payment-lifecycle) |
+| Un onglet fermé ne perd pas la commande | [Webhooks](/guides/webhooks) |
+| La signature des webhooks est vérifiée | [Webhooks](/guides/webhooks#2-vérifier-la-signature) |
+| Un événement reçu deux fois ne livre qu'une fois | [Webhooks](/guides/webhooks#prévoir-les-ratés) |
+| Chaque débit porte une clé d'idempotence | [Idempotence](/guides/idempotency) |
+| Les motifs sensibles ne sont pas montrés au payeur | [Refus bancaires](/guides/decline-codes) |
+| Les contestations sont lues chaque jour | [Contestations](/guides/disputes) |
+
+## 2. Rejouer les cas de test
+
+| Carte | Votre site doit |
+| --- | --- |
+| `4000002500000003` | Confirmer la commande |
+| `4000000000009995` | Proposer un autre moyen de paiement |
+| `4000000000003220` | Passer par 3-D Secure |
+| `4000000000000259` | Signaler la contestation |
+
+## 3. Changer de clé
+
+<RunsOn side="server" />
+
+1. Remplacez `stest_xxx` par `sprod_xxx` dans la configuration de votre serveur.
+2. [Déclarez votre webhook](/guides/webhooks#1-déclarer-votre-url) à nouveau, avec la clé de production.
+3. Rangez le nouveau `secret`.
+
+<Warning title="Retirez les cartes de test">
+Elles peuvent bloquer votre intégration en production.
+</Warning>
+
+## 4. Encaisser un vrai paiement
+
+1. Payez 1 € avec votre propre carte.
+2. Vérifiez que le webhook arrive et que la commande est confirmée.
+3. Remboursez.
+4. Retrouvez le [reversement](/guides/payouts) la semaine suivante.
+
+Le nom de votre entreprise peut mettre 48 heures à apparaître sur les relevés des payeurs.
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks">
+    Soyez prévenu, même si le payeur ferme son onglet.
+  </Card>
+  <Card title="Reversements" icon="payout" href="/guides/payouts">
+    Rapprochez chaque virement de vos ventes.
+  </Card>
+  <Card title="Erreurs API" icon="warning" href="/guides/errors">
+    Sachez quand corriger, quand réessayer.
+  </Card>
+</CardGroup>

@@ -1,190 +1,106 @@
 ---
-title: Erreurs, statuts et codes de réponse
-sidebarTitle: Erreurs et codes
-description: Les erreurs HTTP de l'API v2, les codes de réponse bancaires d'un paiement et les motifs de contestation carte et SEPA.
+title: Erreurs de l’API
+sidebarTitle: Erreurs API
+description: Ce que chaque code HTTP veut dire, et s’il faut corriger la requête ou la renvoyer.
 sources:
-  - label: API, statuts et codes de l'API
-    href: https://docs.stancer.com/fr/API.html#statuts-et-codes-de-l-api
-  - label: Spécification OpenAPI officielle
+  - label: "API, idempotence des appels"
+    href: https://docs.stancer.com/fr/API.html#idempotence-des-appels
+  - label: "FAQ"
+    href: https://docs.stancer.com/fr/FAQ.html
+  - label: Spécification OpenAPI
     href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Un échec peut venir de trois endroits : votre **requête** (erreur HTTP), la **banque** du payeur (champ `response` du paiement), ou une **contestation** après coup (champ `response` de la contestation).
+## Codes HTTP
 
-## Erreurs HTTP
+| Code | Sens | Que faire |
+| --- | --- | --- |
+| <Term id="http-409">409</Term> | La même [clé d'idempotence](/guides/idempotency) est déjà en cours | Attendez, puis renvoyez avec la même clé |
+| <Term id="http-422">422</Term> | Un champ est invalide | Corrigez, puis envoyez avec une nouvelle clé |
+| <Term id="http-500">500</Term> | L'API est indisponible | Vérifiez si l'opération a eu lieu, puis réessayez plus tard |
+| Autres `4xx` | La requête n'est pas acceptée | Corrigez la requête ou la [clé d'API](/guides/api-keys) |
 
-La spécification ne documente qu'une réponse d'erreur par route : **`422`**, une erreur de validation du corps ou des paramètres.
+<Tip title="Un refus de la banque n’est pas une erreur HTTP">
+Le motif est dans le champ `response` du paiement. Voyez les [refus bancaires](/guides/decline-codes).
+</Tip>
 
-```json
+## Lire un 422
+
+```json title="Réponse 422"
 {
   "detail": [
-    { "loc": ["body", "amount"], "msg": "…", "type": "…" }
+    {
+      "loc": ["body", "amount"],
+      "msg": "…",
+      "type": "…"
+    }
   ]
 }
 ```
 
-`detail` est une liste ; chaque élément porte `loc` (où est l'erreur), `msg` (le message) et `type`.
-
-La page Idempotence documente aussi le **`409 Conflict`** : une requête avec la même `Idempotency-Key` est encore en cours ([Idempotence](/guides/idempotency)).
-
-<Undocumented>
-Les autres codes HTTP (`401` clé invalide, `404` ressource introuvable, `429` limite de débit, `5xx`) ne sont décrits ni dans les guides v2 ni dans la spécification, pas plus que leur corps. Prévoyez un traitement générique de tout statut non `2xx`.
-</Undocumented>
-
-## Statuts d'un paiement
-
-Voir [Capture](/guides/capture) pour leur enchaînement.
-
-| Champ `status` | Sens |
+| Champ | Contenu |
 | --- | --- |
-| authorized | La banque a autorisé le paiement, mais la transaction ne sera traitée qu'après la demande de capture |
-| to\_capture | La banque a autorisé le paiement, la capture sera traitée ce jour |
-| capture\_sent | L'opération de capture est en cours de traitement, Le paiement ne peut plus être annulé, un remboursement devra attendre la fin du processus de capture |
-| captured | Le montant du paiement a été crédité sur votre compte |
-| disputed | Le Payeur a décliné le paiement après qu'il ait été capturé sur votre compte |
-| expired | L'autorisation n'a pas été capturée, le paiement a expiré au bout de 7 jours |
-| failed | Le paiement a échoué, se référer au champ `response` pour plus de détails |
-| refused | Le paiement a été refusé |
+| `loc` | Où est l'erreur : ici, le champ `amount` du corps |
+| `msg` | L'explication |
+| `type` | Le type d'erreur |
 
-## Codes de réponse bancaires
+## Après un 500 ou une coupure
 
-Le champ `response` d'un paiement donne la réponse de la banque du porteur à la demande d'autorisation.
-
-<Warning>
-Les codes marqués ⚠️ ne doivent **pas** être montrés au payeur : affichez à la place le code générique `05` (do not honor).
-</Warning>
-
-| Code (champ `response`) | Raison |
+| Cas | Que faire |
 | --- | --- |
-| 00 | Successful approval/completion or that VIP PIN verification is valid |
-| 01 | Refer to card issuer |
-| 02 | Refer to card issuer, special condition |
-| 03 | Invalid merchant or service provider |
-| 04 | Pickup |
-| 05 | Do not honor |
-| 06 | General error |
-| 07 | Pickup card, special condition (other than lost/stolen card) |
-| 08 | Honor with identification |
-| 09 | Request in progress |
-| 10 | Partial approval |
-| 11 | VIP approval |
-| 12 | Invalid transaction |
-| 13 | Invalid amount (currency conversion field overflow) or amount exceeds maximum for card program |
-| 14 | Invalid account number (no such number) |
-| 15 | No such issuer |
-| 16 | Insufficient funds |
-| 17 | Customer cancellation |
-| 19 | Re-enter transaction |
-| 20 | Invalid response |
-| 21 | No action taken (unable to back out prior transaction) |
-| 22 | Suspected Malfunction |
-| 25 | Unable to locate record in file, or account number is missing from the inquiry |
-| 28 | File is temporarily unavailable |
-| 30 | Format error |
-| 34⚠️ | Suspected fraud |
-| 41⚠️ | Merchant should retain card (card reported lost) |
-| 43⚠️ | Merchant should retain card (card reported stolen) |
-| 51 | Insufficient funds |
-| 52 | No checking account |
-| 53 | No savings account |
-| 54 | Expired card |
-| 55 | Incorrect PIN |
-| 56 | Card missing from file |
-| 57 | Transaction not permitted to cardholder |
-| 58 | Transaction not allowed at terminal |
-| 59⚠️ | Suspected fraud |
-| 61 | Activity amount limit exceeded |
-| 62⚠️ | Restricted card (for example, in country exclusion table) |
-| 63⚠️ | Security violation |
-| 65⚠️ | Activity count limit exceeded |
-| 68 | Response received too late |
-| 75 | Allowable number of PIN-entry tries exceeded |
-| 76 | Unable to locate previous message (no match on retrieval reference number) |
-| 77 | Closed account |
-| 78 | ’Blocked, first used’—The transaction is from a new cardholder, and the card has not been properly unblocked. |
-| 80 | Visa transactions: credit issuer unavailable. Private label and check acceptance: Invalid date |
-| 81 | PIN cryptographic error found (error found by VIC security module during PIN decryption) |
-| 82 | Negative CAM, dCVV, iCVV, or CVV results |
-| 83 | Unable to verify PIN |
-| 85 | No reason to decline a request for account number verification, address verification, CVV2 verification; or a credit voucher or merchandise return |
-| 91 | Issuer unavailable or switch inoperative (STIP not applicable or available for this transaction) |
-| 92 | Destination cannot be found for routing |
-| 93⚠️ | Transaction cannot be completed, violation of law |
-| 94 | Duplicate transmission |
-| 95 | Reconcile error |
-| 96 | System malfunction, System malfunction or certain field error conditions |
-| 98 | Server inaccessible |
-| A0 | Authentication Required, you must do a card inserted payment with PIN code |
-| A1 | Authentication Required, you must do a 3-D Secure authentication |
-| A2 | Pin request in Single TAP mode |
-| B1 | Surcharge amount not permitted on Visa cards (U.S. acquirers only) |
-| N0 | Force STIP |
-| N3 | Cash service not available |
-| N4 | Cashback request exceeds issuer limit |
-| N7 | Decline for CVV2 failure |
-| P2 | Invalid biller information |
-| P5 | PIN change/unblock request declined |
-| P6 | Unsafe PIN |
-| Q1 | Card authentication failed |
-| R0 | Stop payment order |
-| R1 | Revocation of authorization order |
-| R3 | Revocation of all authorizations order |
-| XA | Forward to issuer |
-| XD | Forward to issuer |
-| Z1 | Offline-declined |
-| Z3 | Unable to go online |
-| 7810⚠️ | Refusal count exceeded for this card / SEPA |
-| 7811⚠️ | Exceeded payment volume for this card / SEPA |
-| 7812⚠️ | Card temporarily frozen by the customer's bank |
-| 7840⚠️ | Stolen or lost card |
-| 7898 | Bank server unavailable |
+| Pas de réponse | Renvoyez avec la même clé, dans les 24 heures |
+| Réponse `500` | Cherchez le paiement par `order_id`, puis réessayez avec une nouvelle clé s'il n'existe pas |
 
-## Contestations par carte
+La même clé rend toujours la réponse gardée, même si c'est une erreur.
 
-Le champ `response` d'une contestation (`dispute`) donne le motif envoyé par la banque du porteur. Pour les codes ⚠️, affichez au payeur le code générique `45` (transaction contestée).
+```bash title="curl"
+curl -G https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -d order_id=1042
+```
 
-| Code (champ `response`) | Réseau | Raison |
-| --- | --- | --- |
-| 14 | National | Transaction not authorized |
-| 42 | National | Duplicate processing |
-| 45 | National | Transaction disputed |
-| 1040⚠️ | Visa | Fraud; card Absent Environment |
-| 1261 | Visa | Duplicate processing |
-| 4808 | Mastercard | Requested/required authorization not obtained. Transaction not authorized |
-| 4834 | Mastercard | Duplicate processing |
-| 4837⚠️ | Mastercard | Fraudulent transaction; no cardholder authorization |
-| 4853 | Mastercard | Cardholder Dispute Defective/Not as Described |
-| 4863⚠️ | Mastercard | Cardholder does not recognize. Potential fraud |
+Référence : [`GET /v2/payment_intents/`](/api/payment-intents/list-payment-intents).
 
-## Contestations et rejets SEPA
+## Traiter les erreurs dans le code
 
-Ces codes sont définis par la norme [ISO 20022](https://www.iso20022.org). La page officielle donne pour chacun la liste complète des cas d'usage ; voici le code et sa définition.
+```ts title="stancer-error.ts"
+interface FieldError {
+  loc: ReadonlyArray<string | number>;
+  msg: string;
+}
 
-| Code | Définition ISO |
-| --- | --- |
-| `AC01` | Incorrect Account Number |
-| `AC04` | Closed Account Number |
-| `AC06` | Blocked Account |
-| `AC13` | Invalid Debtor Account Type |
-| `AG01` | Transaction Forbidden |
-| `AG02` | Invalid Bank Operation Code |
-| `AM04` | Insufficient Funds |
-| `AM05` | Duplication |
-| `BE05` | Unrecognised Iniating Party |
-| `CNOR` | Creditor Bank Is Not Registered |
-| `DNOR` | Debtor Bank Is Not Registered |
-| `ED05` | Settlement Failed |
-| `FF01` | Invalid File Format |
-| `MD01` | No Mandate |
-| `MD02` | Missing Mandatory Mandate Information in Mandate |
-| `MD06` | Refund Request By End Customer |
-| `MD07` | End Customer Deceased |
-| `MS02` | Not Specified Reason Customer Generated |
-| `MS03` | Not Specified Reason Agent Generated |
-| `RC01` | Bank Identifier Incorrect |
-| `RR01` | Missing Debtor Account Or Identification |
-| `RR02` | Missing Debtor Name Or Address |
-| `RR03` | Missing Creditor Name OR Address |
-| `RR04` | Regulatory Reason |
-| `SL01` | Specific Service Offered By Debtor Agent |
+export class StancerError extends Error {
+  constructor(
+    readonly status: number,
+    readonly fields: ReadonlyArray<string>, // "body.amount: …"
+  ) {
+    super(`Stancer answered ${status}${fields.length > 0 ? ` (${fields.join(", ")})` : ""}`);
+  }
+}
+
+/** The body of a successful response, or a `StancerError` naming the invalid fields. */
+export async function readStancerResponse(response: Response) {
+  if (response.ok) return response.json();
+  const body = await response.json().catch(() => undefined); // the body may not be JSON
+  const details: ReadonlyArray<FieldError> = Array.isArray(body?.detail) ? body.detail : [];
+  throw new StancerError(
+    response.status,
+    details.map(({ loc, msg }) => `${loc.join(".")}: ${msg}`),
+  );
+}
+```
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Idempotence" icon="repeat" href="/guides/idempotency">
+    Rejouez une requête sans débiter deux fois.
+  </Card>
+  <Card title="Refus bancaires" icon="declined" href="/guides/decline-codes">
+    Trouvez la cause d’un refus.
+  </Card>
+  <Card title="Mise en production" icon="launch" href="/guides/go-live">
+    La liste à vérifier avant d’ouvrir.
+  </Card>
+</CardGroup>

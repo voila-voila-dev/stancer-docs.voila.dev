@@ -1,0 +1,190 @@
+---
+title: Bank decline codes
+sidebarTitle: Bank declines
+description: Why the bank said no, what to do, and what you may tell the payer.
+sources:
+  - label: "API, status and codes"
+    href: https://docs.stancer.com/en/API.html#api-status-and-codes
+  - label: "Payments"
+    href: https://docs.stancer.com/en/Concepts/Payments.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+The code is in the `response` field of the [payment](/en/guides/payment-lifecycle#payment-refused) or of the [dispute](/en/guides/disputes). The reasons are the ones the banks send, in English.
+
+## What to do
+
+| Code | Case | Your answer |
+| --- | --- | --- |
+| [`51`](#code-51) | Insufficient funds | Offer another card, or try again later |
+| [`54`](#code-54) | Expired card | Ask for another card |
+| [`A1`](#code-A1) | 3-D Secure missing | Send the payer to the [payment page](/en/guides/3d-secure) |
+| [`05`](#code-05) | Declined without a reason | Offer another card |
+| [`91`](#code-91) | Bank unreachable | Try again later |
+
+## Protect the sensitive reasons
+
+Some codes reveal a fraud or a stolen card. Never show them to the payer: replace them with `05`.
+
+```ts title="payer-facing-code.ts"
+/** Declines whose real reason must stay between you and the bank. */
+const SENSITIVE_CODES: ReadonlySet<string> = new Set([
+  "34", "41", "43", "59", "62", "63",
+  "65", "93", "7810", "7811", "7812", "7840",
+]);
+
+/** The code you may show the payer. */
+export function payerFacingCode(response: string): string {
+  return SENSITIVE_CODES.has(response) ? "05" : response;
+}
+```
+
+## Payment codes
+
+| Code | Reason | May be shown |
+| --- | --- | --- |
+| <Term id="code-00">00</Term> | Successful approval/completion or that VIP PIN verification is valid | Yes |
+| <Term id="code-01">01</Term> | Refer to card issuer | Yes |
+| <Term id="code-02">02</Term> | Refer to card issuer, special condition | Yes |
+| <Term id="code-03">03</Term> | Invalid merchant or service provider | Yes |
+| <Term id="code-04">04</Term> | Pickup | Yes |
+| <Term id="code-05">05</Term> | Do not honor | Yes |
+| <Term id="code-06">06</Term> | General error | Yes |
+| <Term id="code-07">07</Term> | Pickup card, special condition (other than lost/stolen card) | Yes |
+| <Term id="code-08">08</Term> | Honor with identification | Yes |
+| <Term id="code-09">09</Term> | Request in progress | Yes |
+| <Term id="code-10">10</Term> | Partial approval | Yes |
+| <Term id="code-11">11</Term> | VIP approval | Yes |
+| <Term id="code-12">12</Term> | Invalid transaction | Yes |
+| <Term id="code-13">13</Term> | Invalid amount (currency conversion field overflow) or amount exceeds maximum for card program | Yes |
+| <Term id="code-14">14</Term> | Invalid account number (no such number) | Yes |
+| <Term id="code-15">15</Term> | No such issuer | Yes |
+| <Term id="code-16">16</Term> | Insufficient funds | Yes |
+| <Term id="code-17">17</Term> | Customer cancellation | Yes |
+| <Term id="code-19">19</Term> | Re-enter transaction | Yes |
+| <Term id="code-20">20</Term> | Invalid response | Yes |
+| <Term id="code-21">21</Term> | No action taken (unable to back out prior transaction) | Yes |
+| <Term id="code-22">22</Term> | Suspected Malfunction | Yes |
+| <Term id="code-25">25</Term> | Unable to locate record in file, or account number is missing from the inquiry | Yes |
+| <Term id="code-28">28</Term> | File is temporarily unavailable | Yes |
+| <Term id="code-30">30</Term> | Format error | Yes |
+| <Term id="code-34">34</Term> | Suspected fraud | No, show `05` |
+| <Term id="code-41">41</Term> | Merchant should retain card (card reported lost) | No, show `05` |
+| <Term id="code-43">43</Term> | Merchant should retain card (card reported stolen) | No, show `05` |
+| <Term id="code-51">51</Term> | Insufficient funds | Yes |
+| <Term id="code-52">52</Term> | No checking account | Yes |
+| <Term id="code-53">53</Term> | No savings account | Yes |
+| <Term id="code-54">54</Term> | Expired card | Yes |
+| <Term id="code-55">55</Term> | Incorrect PIN | Yes |
+| <Term id="code-56">56</Term> | Card missing from file | Yes |
+| <Term id="code-57">57</Term> | Transaction not permitted to cardholder | Yes |
+| <Term id="code-58">58</Term> | Transaction not allowed at terminal | Yes |
+| <Term id="code-59">59</Term> | Suspected fraud | No, show `05` |
+| <Term id="code-61">61</Term> | Activity amount limit exceeded | Yes |
+| <Term id="code-62">62</Term> | Restricted card (for example, in country exclusion table) | No, show `05` |
+| <Term id="code-63">63</Term> | Security violation | No, show `05` |
+| <Term id="code-65">65</Term> | Activity count limit exceeded | No, show `05` |
+| <Term id="code-68">68</Term> | Response received too late | Yes |
+| <Term id="code-75">75</Term> | Allowable number of PIN-entry tries exceeded | Yes |
+| <Term id="code-76">76</Term> | Unable to locate previous message (no match on retrieval reference number) | Yes |
+| <Term id="code-77">77</Term> | Closed account | Yes |
+| <Term id="code-78">78</Term> | Blocked, first used: the transaction is from a new cardholder, and the card has not been properly unblocked | Yes |
+| <Term id="code-80">80</Term> | Visa transactions: credit issuer unavailable. Private label and check acceptance: Invalid date | Yes |
+| <Term id="code-81">81</Term> | PIN cryptographic error found (error found by VIC security module during PIN decryption) | Yes |
+| <Term id="code-82">82</Term> | Negative CAM, dCVV, iCVV, or CVV results | Yes |
+| <Term id="code-83">83</Term> | Unable to verify PIN | Yes |
+| <Term id="code-85">85</Term> | No reason to decline a request for account number verification, address verification, CVV2 verification; or a credit voucher or merchandise return | Yes |
+| <Term id="code-91">91</Term> | Issuer unavailable or switch inoperative (STIP not applicable or available for this transaction) | Yes |
+| <Term id="code-92">92</Term> | Destination cannot be found for routing | Yes |
+| <Term id="code-93">93</Term> | Transaction cannot be completed, violation of law | No, show `05` |
+| <Term id="code-94">94</Term> | Duplicate transmission | Yes |
+| <Term id="code-95">95</Term> | Reconcile error | Yes |
+| <Term id="code-96">96</Term> | System malfunction, System malfunction or certain field error conditions | Yes |
+| <Term id="code-98">98</Term> | Server inaccessible | Yes |
+| <Term id="code-A0">A0</Term> | Authentication Required, you must do a card inserted payment with PIN code | Yes |
+| <Term id="code-A1">A1</Term> | Authentication Required, you must do a 3-D Secure authentication | Yes |
+| <Term id="code-A2">A2</Term> | Pin request in Single TAP mode | Yes |
+| <Term id="code-B1">B1</Term> | Surcharge amount not permitted on Visa cards (U.S. acquirers only) | Yes |
+| <Term id="code-N0">N0</Term> | Force STIP | Yes |
+| <Term id="code-N3">N3</Term> | Cash service not available | Yes |
+| <Term id="code-N4">N4</Term> | Cashback request exceeds issuer limit | Yes |
+| <Term id="code-N7">N7</Term> | Decline for CVV2 failure | Yes |
+| <Term id="code-P2">P2</Term> | Invalid biller information | Yes |
+| <Term id="code-P5">P5</Term> | PIN change/unblock request declined | Yes |
+| <Term id="code-P6">P6</Term> | Unsafe PIN | Yes |
+| <Term id="code-Q1">Q1</Term> | Card authentication failed | Yes |
+| <Term id="code-R0">R0</Term> | Stop payment order | Yes |
+| <Term id="code-R1">R1</Term> | Revocation of authorization order | Yes |
+| <Term id="code-R3">R3</Term> | Revocation of all authorizations order | Yes |
+| <Term id="code-XA">XA</Term> | Forward to issuer | Yes |
+| <Term id="code-XD">XD</Term> | Forward to issuer | Yes |
+| <Term id="code-Z1">Z1</Term> | Offline-declined | Yes |
+| <Term id="code-Z3">Z3</Term> | Unable to go online | Yes |
+| <Term id="code-7810">7810</Term> | Refusal count exceeded for this card / SEPA | No, show `05` |
+| <Term id="code-7811">7811</Term> | Exceeded payment volume for this card / SEPA | No, show `05` |
+| <Term id="code-7812">7812</Term> | Card temporarily frozen by the customer's bank | No, show `05` |
+| <Term id="code-7840">7840</Term> | Stolen or lost card | No, show `05` |
+| <Term id="code-7898">7898</Term> | Bank server unavailable | Yes |
+
+## Card disputes
+
+| Code | Network | Reason | May be shown |
+| --- | --- | --- | --- |
+| <Term id="dispute-14">14</Term> | National | Transaction not authorized | Yes |
+| <Term id="dispute-42">42</Term> | National | Duplicate processing | Yes |
+| <Term id="dispute-45">45</Term> | National | Transaction disputed | Yes |
+| <Term id="dispute-1040">1040</Term> | Visa | Fraud; card Absent Environment | No, show `45` |
+| <Term id="dispute-1261">1261</Term> | Visa | Duplicate processing | Yes |
+| <Term id="dispute-4808">4808</Term> | Mastercard | Requested/required authorization not obtained. Transaction not authorized | Yes |
+| <Term id="dispute-4834">4834</Term> | Mastercard | Duplicate processing | Yes |
+| <Term id="dispute-4837">4837</Term> | Mastercard | Fraudulent transaction; no cardholder authorization | No, show `45` |
+| <Term id="dispute-4853">4853</Term> | Mastercard | Cardholder Dispute Defective/Not as Described | Yes |
+| <Term id="dispute-4863">4863</Term> | Mastercard | Cardholder does not recognize. Potential fraud | No, show `45` |
+
+## SEPA declines and disputes
+
+These codes come from the [ISO 20022](https://www.iso20022.org) standard.
+
+| Code | Reason |
+| --- | --- |
+| <Term id="sepa-AC01">AC01</Term> | Incorrect Account Number |
+| <Term id="sepa-AC04">AC04</Term> | Closed Account Number |
+| <Term id="sepa-AC06">AC06</Term> | Blocked Account |
+| <Term id="sepa-AC13">AC13</Term> | Invalid Debtor Account Type |
+| <Term id="sepa-AG01">AG01</Term> | Transaction Forbidden |
+| <Term id="sepa-AG02">AG02</Term> | Invalid Bank Operation Code |
+| <Term id="sepa-AM04">AM04</Term> | Insufficient Funds |
+| <Term id="sepa-AM05">AM05</Term> | Duplication |
+| <Term id="sepa-BE05">BE05</Term> | Unrecognised Initiating Party |
+| <Term id="sepa-CNOR">CNOR</Term> | Creditor Bank Is Not Registered |
+| <Term id="sepa-DNOR">DNOR</Term> | Debtor Bank Is Not Registered |
+| <Term id="sepa-ED05">ED05</Term> | Settlement Failed |
+| <Term id="sepa-FF01">FF01</Term> | Invalid File Format |
+| <Term id="sepa-MD01">MD01</Term> | No Mandate |
+| <Term id="sepa-MD02">MD02</Term> | Missing Mandatory Mandate Information in Mandate |
+| <Term id="sepa-MD06">MD06</Term> | Refund Request By End Customer |
+| <Term id="sepa-MD07">MD07</Term> | End Customer Deceased |
+| <Term id="sepa-MS02">MS02</Term> | Not Specified Reason Customer Generated |
+| <Term id="sepa-MS03">MS03</Term> | Not Specified Reason Agent Generated |
+| <Term id="sepa-RC01">RC01</Term> | Bank Identifier Incorrect |
+| <Term id="sepa-RR01">RR01</Term> | Missing Debtor Account Or Identification |
+| <Term id="sepa-RR02">RR02</Term> | Missing Debtor Name Or Address |
+| <Term id="sepa-RR03">RR03</Term> | Missing Creditor Name OR Address |
+| <Term id="sepa-RR04">RR04</Term> | Regulatory Reason |
+| <Term id="sepa-SL01">SL01</Term> | Specific Service Offered By Debtor Agent |
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Test data" icon="flask" href="/en/guides/test-data">
+    A card or an IBAN for each response.
+  </Card>
+  <Card title="Disputes" icon="dispute" href="/en/guides/disputes">
+    Respond within 30 days.
+  </Card>
+  <Card title="API errors" icon="warning" href="/en/guides/errors">
+    Know when to fix, when to retry.
+  </Card>
+</CardGroup>

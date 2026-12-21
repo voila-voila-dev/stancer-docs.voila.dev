@@ -1,20 +1,40 @@
 ---
 title: Retry a request without charging twice
 sidebarTitle: Idempotency
-description: The Idempotency-Key header, its two rules, the API's answers depending on when you retry, and its 24-hour limit.
+description: A network cut does not tell you whether the payment went through. With an idempotency key, you send the request again safely.
 sources:
-  - label: API, idempotency of requests
+  - label: "API, idempotency of requests"
     href: https://docs.stancer.com/en/API.html#idempotency-of-requests
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-A network drop may interrupt your request **while the API keeps executing it**. If you send it again, you risk two payment intents or two captures. The `Idempotency-Key` header guarantees the operation is **executed only once**, however many times you send it with the same key.
+<Sequence actors={["server", "stancer"]} caption="Same key, same response: a single payment is created.">
+<Message from="server" to="stancer" highlight>Creates the payment, with key A</Message>
+<Message from="stancer">Creates `pi_xxx`</Message>
+<Message from="stancer" to="server">The response gets lost</Message>
+<Message from="server" to="stancer" highlight>Sends the request again, with key A</Message>
+<Message from="stancer" to="server">Returns the same response, `pi_xxx`</Message>
+</Sequence>
 
-The header is **optional** and accepted on every request other than `GET`. The official docs recommend it on any endpoint with a financial effect: payment intent creation, capture, refund.
+## 1. Create one key per operation
 
-## Send a key
+<RunsOn side="server" />
 
-Generate a unique identifier **before** the first attempt (a UUID v4 works) and reuse it on every retry.
+Generate a UUID and store it with the order, before the first request.
+
+| Situation | Key |
+| --- | --- |
+| You send the same request again | The same |
+| You start another operation | A new one |
+| You fix a rejected request | A new one |
+
+## 2. Send the key
+
+<RunsOn side="server" />
+
+Add the `Idempotency-Key` header to every request that moves money: [creation](/api/payment-intents/create-payment-intent), [capture](/api/payment-intents/capture-payment-intent), [refund](/api/refunds/create-refund). It is accepted everywhere, except on `GET`.
 
 <CodeGroup>
 
@@ -23,54 +43,87 @@ curl https://api.stancer.com/v2/payment_intents/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
-  -d '{"amount": 100, "currency": "eur", "customer": "cust_xxx"}'
+  -d '{"amount": 4990, "currency": "eur", "capture": false}'
 ```
 
-```ts title="TypeScript"
-const idempotencyKey = crypto.randomUUID(); // generated once per operation
+```ts title="post-with-retry.ts"
+const MAX_ATTEMPTS = 5;
 
-async function createPaymentIntent() {
-  return fetch("https://api.stancer.com/v2/payment_intents/", {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": idempotencyKey, // the same key on every retry
-    },
-    body: JSON.stringify({ amount: 100, currency: "eur", customer: "cust_xxx" }),
-  });
+/** Posts to Stancer, and sends the same key again after a cut or a `409`. */
+export async function postWithRetry(
+  path: string,
+  body: object,
+  idempotencyKey: string,
+  firstDelayMs = 500,
+): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetch(`https://api.stancer.com/v2${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify(body),
+    }).catch((error: unknown) => {
+      if (attempt === MAX_ATTEMPTS) throw error;
+      return undefined; // the network failed: we do not know what happened
+    });
+
+    if (response && response.status !== 409) return response;
+    if (response && attempt === MAX_ATTEMPTS) return response;
+    await new Promise((resolve) => setTimeout(resolve, firstDelayMs * 2 ** (attempt - 1)));
+  }
 }
 ```
 
 </CodeGroup>
 
-## The two rules
+## 3. Wait after a 409
 
-- **Stable**: every retry of the same operation uses the **same** key.
-- **Unique per operation**: a new operation requires a **new** key.
+<RunsOn side="server" />
 
-## What the API answers
+<Sequence actors={["server", "stancer"]} caption="A 409 means: the first request is still running.">
+<Message from="server" to="stancer" highlight>Creates the payment, with key A</Message>
+<Message from="server" to="stancer" highlight>Sends it again too soon, with key A</Message>
+<Message from="stancer" to="server">Answers `409`</Message>
+<Message from="server">Waits a little</Message>
+<Message from="server" to="stancer" highlight>Sends it again, with key A</Message>
+<Message from="stancer" to="server">Returns the response, `pi_xxx`</Message>
+</Sequence>
 
-| Situation | Answer |
-| --- | --- |
-| Key never seen | The operation runs. Its full response (status, headers, body) is kept for **24 hours** |
-| Known key, operation in progress | `409 Conflict` |
-| Known key, operation completed | The stored response, as is, without running again |
-
-The `409` has this body:
-
-```json
+```json title="409 response"
 {
   "detail": "Duplicated request detected, previous one still in progress, retry later"
 }
 ```
 
-On a `409`, retry later with a growing delay (exponential backoff): once the first request has finished, you receive its response.
+Wait longer at each attempt, as `postWithRetry` does.
 
-<Danger>
-**An error is stored too.** If the first response was a `422` (invalid body), every retry with the same key returns the same `422`. To retry the **operation**, fix the body **and** generate a new key.
-</Danger>
+## The two traps
 
-<Danger>
-**After 24 hours**, the key is forgotten and a late retry becomes a new operation. If your recovery can take longer (queue, batch processing), deduplicate on your side.
-</Danger>
+<Warning title="An error is kept too">
+After a `422`, the same key returns the same `422`. Fix the body and take a new key.
+</Warning>
+
+<Warning title="A key lasts 24 hours">
+After that, the same request creates a new operation. Before you retry later, look for the payment by your `order_id` with [`GET /v2/payment_intents/`](/api/payment-intents/list-payment-intents).
+</Warning>
+
+## Test
+
+Send the curl command above twice. Expected result: the same `id` in both responses.
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="API errors" icon="warning" href="/en/guides/errors">
+    Know when to fix, when to retry.
+  </Card>
+  <Card title="Delayed capture" icon="hourglass" href="/en/guides/capture">
+    Hold the funds, charge when you ship.
+  </Card>
+  <Card title="Refunds" icon="refund" href="/en/guides/refunds">
+    Refund all or part of a payment.
+  </Card>
+</CardGroup>
