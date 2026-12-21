@@ -1,0 +1,145 @@
+---
+title: Charge a saved card
+sidebarTitle: Saved card
+description: The first payment saves the card. The next ones start from your server, without a payment page.
+sources:
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: "Payments"
+    href: https://docs.stancer.com/en/Concepts/Payments.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<Sequence actors={["payer", "server", "stancer"]} caption="The first payment: the card is saved on its own.">
+<Message from="server" to="stancer" highlight>Creates the payment intent</Message>
+<Message from="payer" to="stancer">Pays on the payment page</Message>
+<Message from="server" to="stancer" highlight>Reads the payment</Message>
+<Message from="stancer" to="server">Returns `card_xxx`</Message>
+<Message from="server" highlight>Stores `card_xxx`</Message>
+</Sequence>
+
+<Sequence actors={["payer", "server", "stancer"]} caption="The next payments: the payer has nothing to do.">
+<Message from="server" to="stancer" highlight>Creates a payment with `card_xxx`</Message>
+<Message from="stancer" to="server">Returns the status</Message>
+</Sequence>
+
+## 1. Take the first payment
+
+<RunsOn side="server" />
+
+Follow the [Card payment](/en/guides/card-payment) guide. You have nothing to add to save the card.
+
+To save a card without charging it, create the payment with `"amount": 0`. The payer goes through the same steps.
+
+## 2. Store the card identifier
+
+<RunsOn side="server" />
+
+Once the payment is done, read the `card` field with [`GET /v2/payment_intents/{id}`](/api/payment-intents/get-payment-intent).
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/pi_xxx \
+  -u stest_xxx:
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/payment_intents/pi_xxx", {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+const { card } = await response.json(); // card_xxx, to store with your customer
+```
+
+</CodeGroup>
+
+```json title="Response (excerpt)"
+{
+  "id": "pi_xxx",
+  "card": "card_xxx"
+}
+```
+
+`card_xxx` is not a card number: you can store it.
+
+## 3. Charge again
+
+<RunsOn side="server" />
+
+Pass `card` to [`POST /v2/payment_intents/`](/api/payment-intents/create-payment-intent). You decide the date and the amount.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 5d0c7a3e-8f41-4b6d-a2c9-1e7f3b5d9a20" \
+  -d '{"amount": 1000, "currency": "eur", "card": "card_xxx", "capture": true}'
+```
+
+```ts title="charge-saved-card.ts"
+/** Charges a saved card. Safe to retry with the same `idempotencyKey` within 24 hours. */
+export async function chargeSavedCard(charge: {
+  card: string; // card_xxx
+  amount: number; // in cents
+  idempotencyKey: string; // a UUID stored with the billing period
+}): Promise<{ id: string; paid: boolean }> {
+  const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": charge.idempotencyKey,
+    },
+    body: JSON.stringify({
+      amount: charge.amount,
+      currency: "eur",
+      card: charge.card,
+      capture: true,
+    }),
+  });
+  if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+
+  const { id, status } = await response.json();
+  return { id, paid: status === "processing" || status === "captured" };
+}
+```
+
+</CodeGroup>
+
+## 4. Plan for declines
+
+<RunsOn side="server" />
+
+| Case | What to do |
+| --- | --- |
+| Insufficient funds ([`51`](/en/guides/decline-codes#code-51)) | Try again later, with a new idempotency key |
+| Expired card ([`54`](/en/guides/decline-codes#code-54)) | Ask for a new card: the replacement is not tracked |
+| Authentication required ([`A1`](/en/guides/decline-codes#code-A1)) | Send the payer to a payment page |
+
+The expiry date is in `exp_month` and `exp_year`, with [`GET /v2/cards/{id}`](/api/cards/get-card). To forget a card, call [`DELETE /v2/cards/{id}`](/api/cards/delete-card).
+
+## Test
+
+1. Pay a first time with `4000002500000003`.
+2. Read the payment and copy `card_xxx`.
+3. Charge this card €10.
+
+Expected result: the second payment goes through without a payment page.
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="SEPA Direct Debit" icon="bank" href="/en/guides/sepa-direct-debit">
+    Have a mandate signed, or import yours.
+  </Card>
+  <Card title="Idempotency" icon="repeat" href="/en/guides/idempotency">
+    Retry a request without charging twice.
+  </Card>
+  <Card title="Bank declines" icon="declined" href="/en/guides/decline-codes">
+    Find the cause of a decline.
+  </Card>
+</CardGroup>

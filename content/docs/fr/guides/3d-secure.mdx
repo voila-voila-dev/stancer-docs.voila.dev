@@ -1,78 +1,120 @@
 ---
-title: 3-D Secure, l'authentification forte du porteur
+title: Authentifier le payeur avec 3-D Secure
 sidebarTitle: 3-D Secure
-description: Comment Stancer enchaîne 3-D Secure, autorisation et capture sur la page hébergée, les statuts d'authentification et la carte de test qui l'exige.
+description: La page de paiement gère 3-D Secure pour vous. À vous de vérifier l’autorisation qui suit.
 sources:
-  - label: API, procédure du 3D Secure
+  - label: "API, procédure du 3D Secure"
     href: https://docs.stancer.com/fr/API.html#procedure-du-3d-secure-creation-d-un-paiement-en-ligne-autorisation-capture
-  - label: API, statuts de paiement authentifié
+  - label: "API, statuts de paiement authentifié"
     href: https://docs.stancer.com/fr/API.html#statuts-de-paiement-authentifie
-  - label: API, webhooks
+  - label: "API, webhooks"
     href: https://docs.stancer.com/fr/API.html#webhooks
+  - label: "Paiements"
+    href: https://docs.stancer.com/fr/Concepts/Payments.html
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Avec la page hébergée, vous n'implémentez pas le 3-D Secure : Stancer ouvre la fenêtre de la banque du porteur (code SMS, validation dans l'application bancaire), reçoit le résultat, puis demande l'autorisation. Votre travail est de **ne pas considérer le paiement comme réussi trop tôt**.
+<Sequence actors={["payer", "server", "stancer", "bank"]} caption="Une authentification réussie n’est pas encore un paiement.">
+<Message from="payer" to="stancer">Saisit sa carte</Message>
+<Message from="stancer" to="bank">Demande l’authentification</Message>
+<Message from="bank" to="payer">Envoie un code, ou ouvre son application</Message>
+<Message from="payer" to="bank">Confirme son identité</Message>
+<Message from="bank" to="stancer">Payeur authentifié</Message>
+<Message from="stancer" to="bank">Demande l’autorisation</Message>
+<Message from="bank" to="stancer">Fonds réservés</Message>
+<Message from="server" to="stancer" highlight>Vérifie `authorized`, puis capture</Message>
+</Sequence>
 
-## Le parcours
+## 1. Demander l'authentification
 
-<Steps>
-<Step title="Création côté serveur">
-Vous créez un client (`POST /v2/customers/`), puis un payment intent (`POST /v2/payment_intents/`). Pour séparer autorisation et débit, passez `capture: false`.
-</Step>
-<Step title="Saisie de la carte dans la page Stancer">
-Le payeur saisit sa carte dans la page hébergée, affichée en iframe ou après redirection.
-</Step>
-<Step title="Authentification auprès de la banque">
-Si la carte et la banque l'exigent, Stancer ouvre une fenêtre 3-D Secure. La banque renvoie le résultat à Stancer.
-</Step>
-<Step title="Autorisation">
-Si l'authentification réussit, Stancer demande l'autorisation : la banque réserve le montant sans le débiter. Le payment intent passe à `authorized`.
-</Step>
-<Step title="Capture">
-Votre serveur vérifie le statut (`GET /v2/payment_intents/{id}`), puis capture (`POST /v2/payment_intents/{id}/capture`). Voir [Capture](/guides/capture).
-</Step>
-</Steps>
+<RunsOn side="server" />
 
-<Warning>
-**Un 3-D Secure réussi n'est pas un paiement autorisé.** Si le payeur abandonne entre l'authentification et l'autorisation, il n'y a rien à capturer et la commande ne doit pas être validée.
-</Warning>
+Vous n'avez rien à ajouter : `threeds` vaut `required` par défaut quand vous [créez le paiement](/guides/card-payment#1-créer-le-paiement).
 
-<Warning>
-**Un payeur qui ferme son navigateur juste après le 3-D Secure** ne vous envoie aucun retour, mais le paiement peut rester `authorized` : les fonds sont réservés et non capturés. Traitez ce cas par les [webhooks](/guides/webhooks) (`payment.authorized`) plutôt que par la redirection.
-</Warning>
+L'autre valeur, `none`, n'est pas expliquée par Stancer. Gardez `required`.
 
-## Le champ `threeds`
+La banque peut aussi valider sans rien demander au payeur, quand elle juge le risque faible.
 
-À la création du payment intent, `threeds` vaut `required` (défaut) ou `none`.
+## 2. Vérifier l'autorisation
 
-<Undocumented>
-Les guides officiels n'expliquent pas l'effet de `threeds: "none"` : ni dans quels cas il est accepté, ni s'il désactive vraiment l'authentification, ni ce que fait la banque d'un paiement non authentifié (voir le code `A1` plus bas).
-</Undocumented>
+<RunsOn side="server" />
 
-## Statuts d'authentification
+Le payeur peut abandonner juste après l'authentification. Livrez seulement si le paiement est [`authorized`](/guides/payment-lifecycle#intent-authorized), [`processing`](/guides/payment-lifecycle#intent-processing) ou [`captured`](/guides/payment-lifecycle#intent-captured).
 
-Le champ `status` de l'objet `auth` donne l'état de l'authentification :
+La fonction [`finalizeOrder`](/guides/card-payment#3-vérifier-puis-capturer) fait cette vérification.
 
-| Statut | Sens |
+## 3. Lire le détail
+
+<RunsOn side="server" />
+
+Le résultat est dans le champ `auth` du paiement. Son identifiant `paym_xxx` est dans le champ `payment` du payment intent.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payments/paym_xxx \
+  -u stest_xxx:
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/payments/paym_xxx", {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+const { status, auth } = await response.json();
+console.log(status, auth.status);
+```
+
+</CodeGroup>
+
+```json title="Réponse (extrait)"
+{
+  "id": "paym_xxx",
+  "status": "authorized",
+  "auth": { "status": "success" }
+}
+```
+
+Référence : [`GET /v2/payments/{id}`](/api/payments/get-payment-v2-payments-id-get).
+
+## Les statuts d'authentification
+
+| `auth.status` | Sens |
 | --- | --- |
-| `available` | L'authentification forte est possible |
-| `requested` | Une authentification attend des informations |
-| `attempted` | Le payeur a été redirigé vers sa banque |
-| `success` | Authentification réussie, le traitement continue |
-| `declined` | Authentification refusée |
-| `expired` | La session d'authentification a expiré après 6 heures |
-| `failed` | L'authentification a échoué |
-| `unavailable` | L'authentification forte n'est pas disponible pour ce moyen de paiement |
+| <Term id="auth-available">available</Term> | L'authentification est possible |
+| <Term id="auth-requested">requested</Term> | Elle attend des informations |
+| <Term id="auth-attempted">attempted</Term> | Le payeur est chez sa banque |
+| <Term id="auth-success">success</Term> | Réussie, l'autorisation suit |
+| <Term id="auth-declined">declined</Term> | Refusée |
+| <Term id="auth-failed">failed</Term> | Échouée |
+| <Term id="auth-expired">expired</Term> | La session a expiré, au bout de 6 heures |
+| <Term id="auth-unavailable">unavailable</Term> | Impossible avec ce moyen de paiement |
 
-Un paiement refusé faute d'authentification renvoie le code `A1`, « Authentication Required, you must do a 3-D Secure authentication ». Les autres codes sont dans [Erreurs et codes](/guides/errors).
+La référence cite aussi `bypassed`, sans le décrire.
+
+<Note title="Qui paie en cas de fraude ?">
+Après un 3-D Secure, la banque du payeur prend la responsabilité du paiement.
+</Note>
 
 ## Tester
 
-| Carte | Comportement |
+| Carte | Résultat attendu |
 | --- | --- |
-| `4000000000003220` | 3DS **exigé** : refusée avec `A1` si l'authentification n'est pas faite |
-| `4000000000003055` | Carte non enrôlée au 3DS, acceptée |
-| `4242424242424242` | 3DS non requis, acceptée |
+| `4000000000003220` | 3-D Secure exigé, refus [`A1`](/guides/decline-codes#code-A1) sans authentification |
+| `4000000000003055` | Carte non enrôlée, paiement accepté |
+| `4242424242424242` | 3-D Secure non requis, paiement accepté |
 
-Liste complète : [Données de test](/guides/test-data).
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Cycle de vie" icon="flow" href="/guides/payment-lifecycle">
+    Tous les statuts d’un paiement.
+  </Card>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks">
+    Soyez prévenu, même si le payeur ferme son onglet.
+  </Card>
+  <Card title="Refus bancaires" icon="declined" href="/guides/decline-codes">
+    Trouvez la cause d’un refus.
+  </Card>
+</CardGroup>
