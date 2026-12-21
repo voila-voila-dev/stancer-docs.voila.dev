@@ -10,7 +10,6 @@ export function Brand({ locale }: { locale: Locale }) {
 	return (
 		<DocsLink
 			href={localizedPath(locale, "/")}
-			aria-label={messages.homeAria}
 			className="flex items-center gap-2.5"
 		>
 			<img src="/favicon.svg" alt="" width={28} height={28} className="size-7 rounded-md" />
