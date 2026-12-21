@@ -9,7 +9,6 @@ export interface SiteMessages {
 	wordmark: readonly [string, string];
 	/** The home page's title and description. */
 	homeTitle: string;
-	homeAria: string;
 	brandBy: string;
 	banner: {
 		/** The sentence before the link to the official docs. */
@@ -129,7 +128,6 @@ const fr: SiteMessages = {
 	siteName: "stancer-docs",
 	wordmark: ["stancer", ""],
 	homeTitle: "Documentation développeur Stancer (non officielle)",
-	homeAria: "Accueil de stancer-docs",
 	brandBy: "par voila.dev",
 	banner: {
 		lead: "Documentation non officielle, maintenue par voila.dev. Référence : ",
@@ -232,7 +230,6 @@ const en: SiteMessages = {
 	siteName: "stancer-docs",
 	wordmark: ["stancer", ""],
 	homeTitle: "Stancer developer documentation (unofficial)",
-	homeAria: "stancer-docs home",
 	brandBy: "by voila.dev",
 	banner: {
 		lead: "Unofficial documentation, maintained by voila.dev. Reference: ",
