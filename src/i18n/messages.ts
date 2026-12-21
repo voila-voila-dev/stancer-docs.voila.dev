@@ -31,7 +31,6 @@ export interface SiteMessages {
 		aria: string;
 	};
 	officialDocsLink: string;
-	undocumentedTitle: string;
 	/** The heading of the sources box that ends every page. */
 	sourcesTitle: string;
 	notFound: {
@@ -64,6 +63,23 @@ export interface SiteMessages {
 		retries: {
 			attempt: (attempt: number) => string;
 			elapsed: (seconds: number) => string;
+		};
+		/** The seven days an authorization lasts. */
+		calendar: {
+			day: (day: number) => string;
+			/** The same day, short enough for a calendar cell on a phone. */
+			shortDay: (day: number) => string;
+			authorized: string;
+			captured: string;
+			expired: string;
+		};
+		/** Where the payer types their card, one screen per integration. */
+		integrations: {
+			linkAddress: string;
+			linkLabel: string;
+			linkMessage: string;
+			redirectLabel: string;
+			iframeLabel: string;
 		};
 		/** The three screens the payer goes through. */
 		checkout: {
@@ -125,11 +141,10 @@ const fr: SiteMessages = {
 		stancerLink: "stancer.com",
 		voilaLink: "voila.dev",
 		disclaimer:
-			"Site indépendant, sans lien avec Stancer. « Stancer » désigne uniquement le produit documenté.",
+			"Site indépendant, sans lien avec Stancer. « Stancer » désigne uniquement le produit documenté.",
 	},
 	languageSwitch: { label: "English", aria: "Read this page in English" },
 	officialDocsLink: "Doc officielle",
-	undocumentedTitle: "Non documenté officiellement",
 	sourcesTitle: "Source :",
 	notFound: {
 		title: "Page introuvable",
@@ -170,6 +185,20 @@ const fr: SiteMessages = {
 		retries: {
 			attempt: (attempt) => `n°\u00a0${attempt}`,
 			elapsed: (seconds) => formatDuration(seconds, "j"),
+		},
+		calendar: {
+			day: (day) => `J+${day}`,
+			shortDay: (day) => `J+${day}`,
+			authorized: "Le payeur valide, sa banque réserve les fonds",
+			captured: "Vous expédiez, vous capturez",
+			expired: "Sans capture, l’autorisation expire",
+		},
+		integrations: {
+			linkAddress: "SMS ou e-mail",
+			linkLabel: "Lien de paiement",
+			linkMessage: "Bonjour, voici le lien pour régler votre commande :",
+			redirectLabel: "Redirection",
+			iframeLabel: "Iframe",
 		},
 		checkout: {
 			cartAddress: "example.org/panier",
@@ -219,7 +248,6 @@ const en: SiteMessages = {
 	},
 	languageSwitch: { label: "Français", aria: "Lire cette page en français" },
 	officialDocsLink: "Official docs",
-	undocumentedTitle: "Not officially documented",
 	sourcesTitle: "Source:",
 	notFound: {
 		title: "Page not found",
@@ -258,6 +286,20 @@ const en: SiteMessages = {
 		retries: {
 			attempt: (attempt) => `#${attempt}`,
 			elapsed: (seconds) => formatDuration(seconds, "d"),
+		},
+		calendar: {
+			day: (day) => `Day ${day}`,
+			shortDay: (day) => `D+${day}`,
+			authorized: "The payer confirms, their bank holds the funds",
+			captured: "You ship, you capture",
+			expired: "Without a capture, the authorization expires",
+		},
+		integrations: {
+			linkAddress: "SMS or email",
+			linkLabel: "Payment link",
+			linkMessage: "Hello, here is the link to pay for your order:",
+			redirectLabel: "Redirect",
+			iframeLabel: "Iframe",
 		},
 		checkout: {
 			cartAddress: "example.org/cart",
