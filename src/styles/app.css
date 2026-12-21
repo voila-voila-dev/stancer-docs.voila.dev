@@ -69,3 +69,12 @@
 	--primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0.03 268));
 	--ring: var(--site-accent);
 }
+
+/* Two colours of Shiki's GitHub themes fall short of a 4.5:1 contrast: the
+ * light theme's parameters and the dark theme's comments. */
+.shiki span[style*="--shiki-light:#E36209"] {
+	--shiki-light: #b84a00 !important;
+}
+.shiki span[style*="--shiki-dark:#6A737D"] {
+	--shiki-dark: #8b949e !important;
+}

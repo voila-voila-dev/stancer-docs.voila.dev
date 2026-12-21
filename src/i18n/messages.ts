@@ -69,8 +69,14 @@ export interface SiteMessages {
 		checkout: {
 			cartAddress: string;
 			cartLabel: string;
-			cartTitle: string;
 			item: string;
+			quantity: string;
+			subtotal: string;
+			subtotalAmount: string;
+			shipping: string;
+			shippingAmount: string;
+			total: string;
+			order: string;
 			amount: string;
 			checkoutButton: string;
 			paymentLabel: string;
@@ -79,6 +85,7 @@ export interface SiteMessages {
 			doneAddress: string;
 			doneLabel: string;
 			doneTitle: string;
+			doneText: string;
 		};
 	};
 	stillStuckTitle: string;
@@ -167,8 +174,14 @@ const fr: SiteMessages = {
 		checkout: {
 			cartAddress: "example.org/panier",
 			cartLabel: "Votre site",
-			cartTitle: "Panier",
 			item: "Sac à dos",
+			quantity: "Quantité 1",
+			subtotal: "Article",
+			subtotalAmount: "44,90\u00a0€",
+			shipping: "Livraison",
+			shippingAmount: "5,00\u00a0€",
+			total: "Total",
+			order: "Commande 1042",
 			amount: "49,90\u00a0€",
 			checkoutButton: "Commander",
 			paymentLabel: "La page de paiement",
@@ -176,13 +189,14 @@ const fr: SiteMessages = {
 			payButton: "Payer 49,90\u00a0€",
 			doneAddress: "example.org/merci",
 			doneLabel: "Votre return_url",
-			doneTitle: "Merci pour votre commande",
+			doneTitle: "Merci !",
+			doneText: "Votre colis part demain.",
 		},
 	},
-	stillStuckTitle: "Un doute ?",
+	stillStuckTitle: "Besoin d’aide ?",
 	stillStuckBody:
-		"Cette documentation n’est pas officielle : en cas d’écart, la doc officielle Stancer fait foi.",
-	stillStuckLink: "Ouvrir la doc officielle Stancer",
+		"Écrivez à l’équipe Stancer, ou passez par la rubrique Aide de votre Espace Client.",
+	stillStuckLink: "Contacter le support",
 };
 
 const en: SiteMessages = {
@@ -248,8 +262,14 @@ const en: SiteMessages = {
 		checkout: {
 			cartAddress: "example.org/cart",
 			cartLabel: "Your site",
-			cartTitle: "Cart",
 			item: "Backpack",
+			quantity: "Quantity 1",
+			subtotal: "Item",
+			subtotalAmount: "€44.90",
+			shipping: "Shipping",
+			shippingAmount: "€5.00",
+			total: "Total",
+			order: "Order 1042",
 			amount: "€49.90",
 			checkoutButton: "Check out",
 			paymentLabel: "The payment page",
@@ -257,13 +277,14 @@ const en: SiteMessages = {
 			payButton: "Pay €49.90",
 			doneAddress: "example.org/thanks",
 			doneLabel: "Your return_url",
-			doneTitle: "Thank you for your order",
+			doneTitle: "Thank you!",
+			doneText: "Your parcel ships tomorrow.",
 		},
 	},
-	stillStuckTitle: "In doubt?",
+	stillStuckTitle: "Need help?",
 	stillStuckBody:
-		"This documentation is unofficial: where they differ, the official Stancer docs prevail.",
-	stillStuckLink: "Open the official Stancer docs",
+		"Email the Stancer team, or use the Help page of your User Area.",
+	stillStuckLink: "Contact support",
 };
 
 export const siteMessages: Readonly<Record<Locale, SiteMessages>> = { fr, en };
