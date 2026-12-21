@@ -1,7 +1,7 @@
 ---
-title: Encaisser avec l'API Stancer
+title: Encaisser avec l’API Stancer
 sidebarTitle: Accueil
-description: Guides pas à pas, schémas et référence complète pour encaisser par carte et par prélèvement SEPA avec l'API v2 de Stancer.
+description: Guides pas à pas, schémas et référence complète pour encaisser par carte et par prélèvement SEPA avec l’API v2 de Stancer.
 layout: home
 sources:
   - label: Documentation Stancer (API v2)
@@ -52,45 +52,80 @@ await fetch("https://api.stancer.com/v2/payment_intents/", {
 
 <CheckoutJourney caption="Vous redirigez le payeur vers la page de paiement, Stancer vous le renvoie." />
 
+## Démarrer
+
+<CardGroup cols={3}>
+  <Card title="Premier paiement" icon="card" href="/quickstart">
+    Un paiement de test en quatre étapes.
+  </Card>
+  <Card title="Choisir son intégration" icon="signpost" href="/guides/choose-integration">
+    Lien, redirection ou iframe.
+  </Card>
+  <Card title="Clés et environnements" icon="key" href="/guides/api-keys">
+    Une clé de test, une clé de production.
+  </Card>
+</CardGroup>
+
 ## Encaisser
 
 <CardGroup cols={3}>
   <Card title="Paiement par carte" icon="card" href="/guides/card-payment">
-    Redirigez vers une page de paiement prête à l'emploi.
+    Redirigez vers une page de paiement prête à l’emploi.
+  </Card>
+  <Card title="Iframe" icon="browser" href="/guides/iframe">
+    Gardez le payeur sur votre site.
+  </Card>
+  <Card title="3-D Secure" icon="shield" href="/guides/3d-secure">
+    La banque authentifie le payeur.
+  </Card>
+  <Card title="Capture différée" icon="hourglass" href="/guides/capture">
+    Réservez les fonds, débitez à l’expédition.
+  </Card>
+  <Card title="Carte enregistrée" icon="saved" href="/guides/saved-card">
+    Débitez à nouveau, sans page de paiement.
   </Card>
   <Card title="Prélèvement SEPA" icon="bank" href="/guides/sepa-direct-debit">
     Faites signer un mandat, ou importez les vôtres.
-  </Card>
-  <Card title="Capture différée" icon="hourglass" href="/guides/capture">
-    Réservez les fonds, débitez à l'expédition.
   </Card>
 </CardGroup>
 
 ## Suivre vos paiements
 
 <CardGroup cols={3}>
+  <Card title="Cycle de vie" icon="flow" href="/guides/payment-lifecycle">
+    Tous les statuts d’un paiement.
+  </Card>
   <Card title="Webhooks" icon="bell" href="/guides/webhooks">
     Soyez prévenu, même si le payeur ferme son onglet.
   </Card>
   <Card title="Remboursements" icon="refund" href="/guides/refunds">
-    Remboursez tout ou partie d'un paiement.
+    Remboursez tout ou partie d’un paiement.
   </Card>
-  <Card title="3-D Secure" icon="shield" href="/guides/3d-secure">
-    Comprenez l'authentification et ses statuts.
+  <Card title="Contestations" icon="dispute" href="/guides/disputes">
+    Répondez dans les 30 jours.
+  </Card>
+  <Card title="Reversements" icon="payout" href="/guides/payouts">
+    Rapprochez chaque virement de vos ventes.
   </Card>
 </CardGroup>
 
 ## Passer en production
 
 <CardGroup cols={3}>
-  <Card title="Données de test" icon="flask" href="/guides/test-data">
-    Une carte ou un IBAN pour chaque réponse.
-  </Card>
   <Card title="Idempotence" icon="repeat" href="/guides/idempotency">
     Rejouez une requête sans débiter deux fois.
   </Card>
-  <Card title="Erreurs et codes" icon="warning" href="/guides/errors">
-    Trouvez la cause d'un refus.
+  <Card title="Erreurs API" icon="warning" href="/guides/errors">
+    Sachez quand corriger, quand réessayer.
+  </Card>
+  <Card title="Refus bancaires" icon="declined" href="/guides/decline-codes">
+    Trouvez la cause d’un refus.
+  </Card>
+  <Card title="Données de test" icon="flask" href="/guides/test-data">
+    Une carte ou un IBAN pour chaque réponse.
+  </Card>
+  <Card title="Mise en production" icon="launch" href="/guides/go-live">
+    La liste à vérifier avant d’ouvrir.
   </Card>
 </CardGroup>
 
@@ -99,7 +134,7 @@ await fetch("https://api.stancer.com/v2/payment_intents/", {
 | Réglage | Valeur |
 | --- | --- |
 | URL de l'API | `https://api.stancer.com` |
-| Authentification | HTTP Basic : la clé en nom d'utilisateur, mot de passe vide |
+| Authentification | [HTTP Basic](/guides/api-keys) : la clé en nom d'utilisateur, mot de passe vide |
 | Clé de test | `stest_…`, aucun argent ne circule |
 | Clé de production | `sprod_…`, vrais paiements |
-| Montants | En centimes : `4990` pour 49,90 € |
+| Montants | En centimes : `4990` pour 49,90 € |

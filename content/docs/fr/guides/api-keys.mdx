@@ -1,0 +1,92 @@
+---
+title: Clés et environnements
+sidebarTitle: Clés et environnements
+description: La clé que vous envoyez choisit l’environnement, test ou production. L’adresse de l’API ne change pas.
+sources:
+  - label: "API, concepts clés"
+    href: https://docs.stancer.com/fr/API.html#concepts-cles
+  - label: "Mise en place des services"
+    href: https://docs.stancer.com/fr/GetStarted.html
+  - label: "FAQ partenaire"
+    href: https://docs.stancer.com/fr/api-partner/FAQ.html
+  - label: "Sécurité et conformité"
+    href: https://docs.stancer.com/fr/Security.html
+  - label: "Sandbox"
+    href: https://docs.stancer.com/fr/api-partner/sandbox.html
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<HeaderAnatomy name="Authorization" caption="L’API utilise HTTP Basic, sans mot de passe.">
+<HeaderPart value="Basic">Le schéma d’authentification.</HeaderPart>
+<HeaderPart value="c3Rlc3RfeHh4Og==">`stest_xxx:` en base64. Le deux-points final est le mot de passe vide.</HeaderPart>
+</HeaderAnatomy>
+
+## Test et production
+
+| | Test | Production |
+| --- | --- | --- |
+| Clé | `stest_xxx` | `sprod_xxx` |
+| Argent | Aucun | Réel |
+| Cartes | [Cartes de test](/guides/test-data) | Vraies cartes |
+| Disponible | Dès l'inscription | Une fois votre dossier validé |
+| [Reversements](/guides/payouts) | Non | Oui |
+
+L'adresse est la même : `https://api.stancer.com`.
+
+## 1. Récupérer vos clés
+
+Ouvrez votre [Espace Client](https://manage.stancer.com/fr), rubrique Développeurs. Pour voir vos données de test, ajoutez `?sandbox=1` à [l'adresse de connexion](https://manage.stancer.com/fr/?sandbox=1).
+
+<Note title="Pas de clé de production ?">
+Elle apparaît après la validation de votre dossier. Si elle manque encore 48 heures plus tard, écrivez au support.
+</Note>
+
+## 2. Vérifier la clé
+
+<RunsOn side="server" />
+
+Appelez [`GET /v2/ping`](/api/general/ping).
+
+<CodeGroup>
+
+```bash title="curl"
+curl -i https://api.stancer.com/v2/ping \
+  -u stest_xxx:
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/ping", {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+console.log(response.status); // 200
+```
+
+</CodeGroup>
+
+## 3. Garder la clé secrète
+
+- Appelez l'API depuis votre serveur, jamais depuis le navigateur.
+- Rangez la clé dans une variable d'environnement ou un coffre de secrets.
+- Ne l'écrivez pas dans votre code.
+
+Avec votre clé, un tiers peut créer des paiements, rembourser et lire vos transactions.
+
+<Warning title="Votre clé a fuité ?">
+Régénérez-la dans votre Espace Client. Envoyez les identifiants `paym_xxx` suspects à support@stancer.com, et attendez leur réponse avant de rembourser.
+</Warning>
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Premier paiement" icon="card" href="/quickstart">
+    Un paiement de test en quatre étapes.
+  </Card>
+  <Card title="Données de test" icon="flask" href="/guides/test-data">
+    Une carte ou un IBAN pour chaque réponse.
+  </Card>
+  <Card title="Mise en production" icon="launch" href="/guides/go-live">
+    La liste à vérifier avant d’ouvrir.
+  </Card>
+</CardGroup>

@@ -1,0 +1,68 @@
+---
+title: Choose an integration
+sidebarTitle: Choose an integration
+description: Link, redirect, iframe or CMS module, depending on where the payer types their card and how much code you want to write.
+sources:
+  - label: "Get started"
+    href: https://docs.stancer.com/en/GetStarted.html
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<IntegrationScreens caption="In all three, Stancer shows the form: the card number never goes through your server." />
+
+## Compare
+
+| Integration | Your work | The payer pays |
+| --- | --- | --- |
+| Payment link | No code | From a text message or an email |
+| CMS module | Install a module | In your shop |
+| [Redirect](/en/guides/card-payment) | Less than a day | On `payment.stancer.com` |
+| [Iframe](/en/guides/iframe) | More code, in the page too | Without leaving your site |
+
+<Tip title="Not sure?">
+Start with the redirect. The iframe uses the same request and the same `url`: you can switch later.
+</Tip>
+
+## You have no website
+
+Create a link in your User Area, with the amount, then send it to the payer.
+
+## You have a CMS
+
+Install the module:
+
+- [PrestaShop](https://docs.stancer.com/en/CMS/PrestaShop.html)
+- [WooCommerce](https://docs.stancer.com/en/CMS/WooCommerce.html)
+- [Magento](https://docs.stancer.com/en/CMS/Magento.html)
+- [Odoo](https://docs.stancer.com/en/CMS/Odoo.html)
+
+## You want your own form
+
+This is the “Full API” mode: card numbers go through your servers. You must then follow the PCI DSS rules, with a certification above a certain volume.
+
+## Choose the payment method
+
+| Need | Guide |
+| --- | --- |
+| An online purchase | [Card payment](/en/guides/card-payment) |
+| Charge when you ship | [Delayed capture](/en/guides/capture) |
+| A subscription by card | [Saved card](/en/guides/saved-card) |
+| A subscription by bank account | [SEPA Direct Debit](/en/guides/sepa-direct-debit) |
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="First payment" icon="card" href="/en/quickstart">
+    A test payment in four steps.
+  </Card>
+  <Card title="Card payment" icon="card" href="/en/guides/card-payment">
+    Redirect to a ready-made payment page.
+  </Card>
+  <Card title="Iframe" icon="browser" href="/en/guides/iframe">
+    Keep the payer on your site.
+  </Card>
+</CardGroup>

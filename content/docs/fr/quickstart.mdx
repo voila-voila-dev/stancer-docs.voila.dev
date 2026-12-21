@@ -1,135 +1,125 @@
 ---
-title: Démarrage en 5 minutes
-description: Récupérer sa clé de test, créer un premier paiement par l'API, envoyer le payeur sur la page de paiement et brancher un webhook.
+title: Créer un premier paiement
+sidebarTitle: Premier paiement
+description: Encaissez un paiement de test de 49,90 €, de la clé d’API au statut final.
 sources:
-  - label: API, concepts clés
+  - label: "API, concepts clés"
     href: https://docs.stancer.com/fr/API.html#concepts-cles
-  - label: API, créer des paiements
+  - label: "API, avec la page de paiement de Stancer"
     href: https://docs.stancer.com/fr/API.html#avec-la-page-de-paiement-de-stancer
-  - label: API, webhooks
-    href: https://docs.stancer.com/fr/API.html#webhooks
-  - label: Mise en place des services
-    href: https://docs.stancer.com/fr/GetStarted.html
+  - label: "SDK"
+    href: https://docs.stancer.com/fr/CMS/SDK.html
+  - label: "API, données de test"
+    href: https://docs.stancer.com/fr/API.html#donnees-de-test
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-<Steps>
-<Step title="Récupérer sa clé de test">
+<CheckoutJourney caption="Vous créez le paiement, Stancer affiche la page, le payeur revient chez vous." />
 
-Les clés API se trouvent dans votre Espace Client, sur la page Développeurs. La même API sert le test et le live, et la clé choisit l'environnement :
+## 1. Récupérer votre clé de test
 
-| Clé | Environnement |
-| --- | --- |
-| `stest_xxx` | test : aucun argent ne circule |
-| `sprod_xxx` | live : vrais paiements |
+Elle est dans votre [Espace Client](https://manage.stancer.com/fr), rubrique Développeurs. Elle commence par `stest_` : aucun argent ne circule.
 
-Les clés de production n'apparaissent qu'une fois votre dossier client validé. Si elles manquent encore 48 heures après la validation, la doc officielle renvoie vers le support depuis l'Espace Client.
-
-</Step>
-<Step title="S'authentifier">
-
-L'API utilise HTTP Basic : la clé est le nom d'utilisateur, le mot de passe est **vide**. Vérifiez votre clé avec `GET /v2/ping` :
-
-<CodeGroup>
-
-```bash title="curl"
-curl https://api.stancer.com/v2/ping \
-  -u stest_xxx:
+```bash title="Terminal"
+export STANCER_API_KEY=stest_xxx
 ```
 
-```ts title="TypeScript"
-const apiKey = process.env.STANCER_API_KEY; // stest_xxx
+## 2. Créer le paiement
 
-const response = await fetch("https://api.stancer.com/v2/ping", {
-  headers: { Authorization: `Basic ${btoa(`${apiKey}:`)}` },
-});
-console.log(response.status);
-```
+<RunsOn side="server" />
 
-</CodeGroup>
-
-Le `:` après la clé est le mot de passe vide. Encodée à la main, `sprod_xxx:` devient l'en-tête `Authorization: Basic c3Byb2RfeHh4Og==`.
-
-<Undocumented>
-La spécification OpenAPI déclare deux schémas d'authentification, `Basic` et `Bearer`. Les guides officiels ne décrivent que Basic : l'usage de `Bearer` n'est pas expliqué.
-</Undocumented>
-
-</Step>
-<Step title="Créer un premier paiement">
-
-Un paiement se crée avec `POST /v2/payment_intents/`. Seul `amount` est obligatoire, `currency` vaut `eur` par défaut.
+Appelez [`POST /v2/payment_intents/`](/api/payment-intents/create-payment-intent). Le montant est en centimes.
 
 <CodeGroup>
 
 ```bash title="curl"
 curl https://api.stancer.com/v2/payment_intents/ \
-  -u stest_xxx: \
+  -u $STANCER_API_KEY: \
   -H "Content-Type: application/json" \
-  -d '{"amount": 100, "currency": "eur", "description": "Test payment"}'
+  -d '{
+    "amount": 4990,
+    "currency": "eur",
+    "description": "Commande 1042",
+    "capture": true
+  }'
 ```
 
-```ts title="TypeScript"
-const apiKey = process.env.STANCER_API_KEY;
-
+```ts title="first-payment.ts"
 const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
-  method: "POST",
-  headers: {
-    Authorization: `Basic ${btoa(`${apiKey}:`)}`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ amount: 100, currency: "eur", description: "Test payment" }),
-});
-const paymentIntent = await response.json();
-console.log(paymentIntent.id, paymentIntent.url); // pi_xxx, https://payment.stancer.com/…
-```
-
-</CodeGroup>
-
-<Undocumented>
-L'unité de `amount` n'est pas précisée pour l'API v2 : la spécification dit seulement « entier entre 0 et 4 294 967 295 », et l'exemple officiel envoie `100`. Le montant minimum est de 0,50 EUR (page Paiements). La page App2App parle de centimes pour son propre callback, mais rien ne dit explicitement que `payment_intents` suit la même règle. Testez avec une clé `stest_` avant le live.
-</Undocumented>
-
-</Step>
-<Step title="Envoyer le payeur sur la page de paiement">
-
-La réponse contient un champ `url` : c'est la page de paiement hébergée par Stancer. Redirigez-y le payeur, ou affichez-la dans une iframe ([guide paiement par carte](/guides/card-payment)).
-
-Pour payer en test, utilisez une carte de test, par exemple `4000002500000003` (CB, France, acceptée). Toutes les cartes sont listées dans [Données de test](/guides/test-data).
-
-</Step>
-<Step title="Brancher un webhook">
-
-Pour être prévenu des changements (paiement autorisé, refusé, etc.), déclarez l'URL de votre serveur :
-
-<CodeGroup>
-
-```bash title="curl"
-curl https://api.stancer.com/v2/webhooks/ \
-  -u stest_xxx: \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.org/stancer/webhooks/"}'
-```
-
-```ts title="TypeScript"
-const response = await fetch("https://api.stancer.com/v2/webhooks/", {
   method: "POST",
   headers: {
     Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ url: "https://example.org/stancer/webhooks/" }),
+  body: JSON.stringify({
+    amount: 4990, // 49,90 €
+    currency: "eur",
+    description: "Commande 1042",
+    capture: true,
+  }),
 });
-const { id, secret } = await response.json(); // we_xxx, and the secret that signs events
+const paymentIntent = await response.json();
+console.log(paymentIntent.id, paymentIntent.url);
 ```
 
 </CodeGroup>
 
-Gardez le `secret` : il sert à vérifier la signature de chaque événement. Le [guide webhooks](/guides/webhooks) explique la vérification.
+```json title="Réponse (extrait)"
+{
+  "id": "pi_xxx",
+  "amount": 4990,
+  "currency": "eur",
+  "url": "https://payment.stancer.com/payment_intents/pi_xxx"
+}
+```
 
-</Step>
-<Step title="Passer en live">
+## 3. Payer avec une carte de test
 
-Une fois les tests faits, remplacez la clé `stest_` par la clé `sprod_`. Rien d'autre ne change : même URL, mêmes routes.
+<RunsOn side="browser" />
 
-</Step>
-</Steps>
+Ouvrez `url` dans votre navigateur et payez avec la carte `4000002500000003`.
+
+## 4. Lire le résultat
+
+<RunsOn side="server" />
+
+Relisez le paiement avec [`GET /v2/payment_intents/{id}`](/api/payment-intents/get-payment-intent).
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/pi_xxx \
+  -u $STANCER_API_KEY:
+```
+
+```ts title="TypeScript"
+const read = await fetch(`https://api.stancer.com/v2/payment_intents/${paymentIntent.id}`, {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+const { status } = await read.json();
+console.log(status);
+```
+
+</CodeGroup>
+
+Le champ `status` vaut [`processing`](/guides/payment-lifecycle#intent-processing), puis [`captured`](/guides/payment-lifecycle#intent-captured) : le paiement est encaissé.
+
+## Tester un refus
+
+Créez un second paiement et payez avec `4000000000009995`. Résultat attendu : un refus [`51`](/guides/decline-codes#code-51), provision insuffisante.
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Paiement par carte" icon="card" href="/guides/card-payment">
+    Redirigez vers une page de paiement prête à l’emploi.
+  </Card>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks">
+    Soyez prévenu, même si le payeur ferme son onglet.
+  </Card>
+  <Card title="Données de test" icon="flask" href="/guides/test-data">
+    Une carte ou un IBAN pour chaque réponse.
+  </Card>
+</CardGroup>
