@@ -13,6 +13,9 @@ export const OFFICIAL_API_PAGE_URL = "https://docs.stancer.com/en/API.html";
 /** The documented product's site. */
 export const STANCER_URL = "https://www.stancer.com";
 
+/** Stancer's support, as https://docs.stancer.com/en/Support.html gives it. */
+export const STANCER_SUPPORT_URL = "mailto:support@stancer.com";
+
 /** The maintainer's site. */
 export const VOILA_URL = "https://voila.dev";
 

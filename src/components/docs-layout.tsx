@@ -27,7 +27,12 @@ import { useDocsNavigation } from "#/components/use-docs-navigation";
 import { otherLocaleOf, translationHref } from "#/docs/translation";
 import { docsMessages } from "#/i18n/docs-messages";
 import { siteMessages } from "#/i18n/messages";
-import { AUDIENCE_STORAGE_KEY, OFFICIAL_DOCS_URL, THEME_STORAGE_KEY } from "#/site/config";
+import {
+	AUDIENCE_STORAGE_KEY,
+	OFFICIAL_DOCS_URL,
+	STANCER_SUPPORT_URL,
+	THEME_STORAGE_KEY,
+} from "#/site/config";
 
 /** The glyphs the sidebar and the MDX cards name. */
 const docsIcons = {
@@ -77,7 +82,7 @@ export function DocsLayout({ children }: { children: ReactNode }) {
 				icons={docsIcons}
 				navigation={navigation}
 				footer={<SiteFooter locale={locale} />}
-				support={{ href: OFFICIAL_DOCS_URL, label: messages.stillStuckLink }}
+				support={{ href: STANCER_SUPPORT_URL, label: messages.stillStuckLink }}
 				audienceStorageKey={AUDIENCE_STORAGE_KEY}
 				constants={{}}
 			>
