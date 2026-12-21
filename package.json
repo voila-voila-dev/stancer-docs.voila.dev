@@ -30,6 +30,7 @@
 		"@vitejs/plugin-react": "^6.3.1",
 		"diff": "^9.0.0",
 		"estree-util-value-to-estree": "^3.5.0",
+		"github-slugger": "^2.0.0",
 		"hast-util-to-string": "^3.0.1",
 		"linkedom": "^0.18.15",
 		"mdast-util-mdx-jsx": "^3.2.2",

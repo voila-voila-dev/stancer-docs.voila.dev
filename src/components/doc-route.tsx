@@ -1,6 +1,7 @@
 import { notFound } from "@tanstack/react-router";
 
 import { DocsArticle } from "#/components/docs-article";
+import { HomeArticle } from "#/components/home-article";
 import { docPageAt, docPages } from "#/docs/pages";
 import type { Locale } from "#/i18n/locales";
 
@@ -20,5 +21,8 @@ export async function loadDocPage(locale: Locale, splat: string) {
 /** A guide route's component, from what its loader found. */
 export function DocPageView({ locale, slug }: { locale: Locale; slug: string }) {
 	const page = docPages[locale].get(slug);
-	return page ? <DocsArticle page={page} /> : null;
+	if (!page) {
+		return null;
+	}
+	return page.layout === "home" ? <HomeArticle page={page} /> : <DocsArticle page={page} />;
 }

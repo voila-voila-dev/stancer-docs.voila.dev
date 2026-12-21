@@ -39,6 +39,8 @@ const fields = {
 	sidebarTitle: Schema.optional(
 		Schema.NonEmptyString.check(Schema.isMaxLength(32)),
 	),
+	/** `home` gives the body the full width, without the page header and the outline. */
+	layout: Schema.optional(Schema.Literal("home")),
 	/** The official pages this page is written from. */
 	sources: Schema.Array(DocSource).check(Schema.isMinLength(1)),
 	/** The day the sources were last read. */

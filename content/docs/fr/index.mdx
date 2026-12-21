@@ -1,64 +1,105 @@
 ---
-title: Documentation développeur Stancer, en version lisible
+title: Encaisser avec l'API Stancer
 sidebarTitle: Accueil
-description: Intégrer l'API v2 de Stancer, le processeur de paiement français du groupe iliad, avec des guides par cas d'usage, une référence complète et des exemples prêts à copier.
+description: Guides pas à pas, schémas et référence complète pour encaisser par carte et par prélèvement SEPA avec l'API v2 de Stancer.
+layout: home
 sources:
-  - label: Documentation officielle Stancer (API v2)
+  - label: Documentation Stancer (API v2)
     href: https://docs.stancer.com/fr/Introduction.html
-  - label: Spécification OpenAPI officielle
+  - label: Spécification OpenAPI
     href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Ce site réorganise la documentation officielle de l'**API v2 de Stancer** pour un développeur qui veut encaisser son premier paiement vite, puis trouver une réponse précise sans tout relire.
+<HomeHero
+  title="Encaissez avec l’API Stancer"
+  lead="Une requête crée le paiement, Stancer s’occupe de la carte et du 3-D Secure."
+  primary={{ label: "Créer un premier paiement", href: "/quickstart" }}
+  secondary={{ label: "Référence API", href: "/api/" }}
+>
 
-<Note title="Ce que ce site est, et n'est pas">
-Une documentation **non officielle**, écrite uniquement à partir des pages publiques de [docs.stancer.com](https://docs.stancer.com/) et de leur spécification OpenAPI. Rien n'est ajouté : quand la source ne dit rien ou se contredit, un encart « Non documenté officiellement » le signale au lieu de deviner. En cas de doute, la doc officielle fait foi.
-</Note>
+<CodeGroup>
 
-## Par où commencer
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 4990,
+    "currency": "eur",
+    "return_url": "https://example.org/merci"
+  }'
+```
 
-<CardGroup cols={2}>
-  <Card title="Démarrage en 5 minutes" href="/quickstart">
-    Clé de test, premier paiement, premier webhook.
+```ts title="TypeScript"
+await fetch("https://api.stancer.com/v2/payment_intents/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${apiKey}:`)}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    amount: 4990, // 49,90 €
+    currency: "eur",
+    return_url: "https://example.org/merci",
+  }),
+});
+```
+
+</CodeGroup>
+
+</HomeHero>
+
+<CheckoutJourney caption="Vous redirigez le payeur vers la page de paiement, Stancer vous le renvoie." />
+
+## Encaisser
+
+<CardGroup cols={3}>
+  <Card title="Paiement par carte" icon="card" href="/guides/card-payment">
+    Redirigez vers une page de paiement prête à l'emploi.
   </Card>
-  <Card title="Référence API" href="/api/">
-    Les 78 endpoints de la v2, avec paramètres, réponses et exemples curl et TypeScript.
+  <Card title="Prélèvement SEPA" icon="bank" href="/guides/sepa-direct-debit">
+    Faites signer un mandat, ou importez les vôtres.
+  </Card>
+  <Card title="Capture différée" icon="hourglass" href="/guides/capture">
+    Réservez les fonds, débitez à l'expédition.
   </Card>
 </CardGroup>
 
-## Guides par cas d'usage
+## Suivre vos paiements
 
-<CardGroup cols={2}>
-  <Card title="Paiement par carte" href="/guides/card-payment">
-    La page de paiement hébergée par Stancer, de la création à la redirection.
+<CardGroup cols={3}>
+  <Card title="Webhooks" icon="bell" href="/guides/webhooks">
+    Soyez prévenu, même si le payeur ferme son onglet.
   </Card>
-  <Card title="3-D Secure" href="/guides/3d-secure">
-    L'authentification forte du porteur, ses statuts et ses pièges.
+  <Card title="Remboursements" icon="refund" href="/guides/refunds">
+    Remboursez tout ou partie d'un paiement.
   </Card>
-  <Card title="Capture" href="/guides/capture">
-    Autoriser d'abord, débiter ensuite.
-  </Card>
-  <Card title="Remboursement" href="/guides/refunds">
-    Total ou partiel, par l'API.
-  </Card>
-  <Card title="Prélèvement SEPA" href="/guides/sepa-direct-debit">
-    Mandat créé par Stancer ou importé.
-  </Card>
-  <Card title="Webhooks" href="/guides/webhooks">
-    Recevoir les événements et vérifier leur signature.
-  </Card>
-  <Card title="Idempotence" href="/guides/idempotency">
-    Rejouer une requête sans payer deux fois.
-  </Card>
-  <Card title="Erreurs et codes" href="/guides/errors">
-    Codes HTTP, statuts et codes de réponse bancaires.
+  <Card title="3-D Secure" icon="shield" href="/guides/3d-secure">
+    Comprenez l'authentification et ses statuts.
   </Card>
 </CardGroup>
 
-## L'essentiel en quatre lignes
+## Passer en production
 
-- URL de l'API : `https://api.stancer.com`, en TLS 1.2, HTTP/1.1 et HTTP/2.
-- Authentification : HTTP Basic, la clé API en nom d'utilisateur, **mot de passe vide**.
-- Clés : `stest_…` pour le test, `sprod_…` pour le live, sur la même API.
-- Les données de test (cartes et IBAN) déclenchent chaque réponse possible : [voir la liste](/guides/test-data).
+<CardGroup cols={3}>
+  <Card title="Données de test" icon="flask" href="/guides/test-data">
+    Une carte ou un IBAN pour chaque réponse.
+  </Card>
+  <Card title="Idempotence" icon="repeat" href="/guides/idempotency">
+    Rejouez une requête sans débiter deux fois.
+  </Card>
+  <Card title="Erreurs et codes" icon="warning" href="/guides/errors">
+    Trouvez la cause d'un refus.
+  </Card>
+</CardGroup>
+
+## À retenir
+
+| Réglage | Valeur |
+| --- | --- |
+| URL de l'API | `https://api.stancer.com` |
+| Authentification | HTTP Basic : la clé en nom d'utilisateur, mot de passe vide |
+| Clé de test | `stest_…`, aucun argent ne circule |
+| Clé de production | `sprod_…`, vrais paiements |
+| Montants | En centimes : `4990` pour 49,90 € |

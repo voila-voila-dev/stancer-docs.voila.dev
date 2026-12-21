@@ -1,4 +1,18 @@
-import { ArrowSquareOutIcon, BookOpenIcon, CodeIcon, TranslateIcon } from "@phosphor-icons/react";
+import {
+	ArrowSquareOutIcon,
+	ArrowUUpLeftIcon,
+	ArrowsClockwiseIcon,
+	BankIcon,
+	BellRingingIcon,
+	BookOpenIcon,
+	CodeIcon,
+	CreditCardIcon,
+	FlaskIcon,
+	HourglassMediumIcon,
+	ShieldCheckIcon,
+	TranslateIcon,
+	WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { DocsFrame, DocsProvider } from "@voila.dev/ui-platform/docs";
 import type { ReactNode } from "react";
@@ -15,7 +29,20 @@ import { docsMessages } from "#/i18n/docs-messages";
 import { siteMessages } from "#/i18n/messages";
 import { AUDIENCE_STORAGE_KEY, OFFICIAL_DOCS_URL, THEME_STORAGE_KEY } from "#/site/config";
 
-const docsIcons = { book: BookOpenIcon, code: CodeIcon };
+/** The glyphs the sidebar and the MDX cards name. */
+const docsIcons = {
+	bank: BankIcon,
+	bell: BellRingingIcon,
+	book: BookOpenIcon,
+	card: CreditCardIcon,
+	code: CodeIcon,
+	flask: FlaskIcon,
+	hourglass: HourglassMediumIcon,
+	refund: ArrowUUpLeftIcon,
+	repeat: ArrowsClockwiseIcon,
+	shield: ShieldCheckIcon,
+	warning: WarningCircleIcon,
+};
 
 /** The frame of every page: the banner, the generator's header and sidebar, the site's words and footer. */
 export function DocsLayout({ children }: { children: ReactNode }) {
