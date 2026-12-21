@@ -61,11 +61,11 @@
 	--color-site-accent: var(--site-accent);
 }
 
-/* The site's own identity: an emerald accent on the achromatic theme, the
+/* The site's own identity: a blue accent on the achromatic theme, the
  * colour of the `{ }` mark. Lighter in the dark theme, so it keeps its contrast. */
 :root {
-	--site-accent: light-dark(oklch(0.6 0.13 163), oklch(0.76 0.14 163));
+	--site-accent: light-dark(oklch(0.55 0.19 268), oklch(0.72 0.14 268));
 	--primary: var(--site-accent);
-	--primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0.02 163));
+	--primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0.03 268));
 	--ring: var(--site-accent);
 }
