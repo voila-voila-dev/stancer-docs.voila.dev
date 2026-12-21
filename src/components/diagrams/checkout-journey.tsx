@@ -1,4 +1,4 @@
-import { BackpackIcon, CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { cn } from "@voila.dev/ui/utils";
 import type { ReactNode } from "react";
 
@@ -75,11 +75,9 @@ function Field({ children }: { children: ReactNode }) {
 	);
 }
 
-function ScreenButton({ className, children }: { className: string; children: ReactNode }) {
+function ScreenButton({ children }: { children: ReactNode }) {
 	return (
-		<span
-			className={cn("mt-auto block rounded-lg px-2 py-2 text-center font-semibold", className)}
-		>
+		<span className="mt-auto block rounded-lg bg-primary px-2 py-2 text-center font-semibold text-primary-foreground">
 			{children}
 		</span>
 	);
@@ -93,9 +91,13 @@ export function CheckoutJourney({ caption }: { caption?: string }) {
 			<ol className="m-0 flex list-none flex-col gap-6 p-0 sm:flex-row sm:gap-4">
 				<Screen address={checkout.cartAddress} label={checkout.cartLabel}>
 					<span className="flex items-center gap-2.5">
-						<span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-docs-caution/15 text-docs-caution">
-							<BackpackIcon className="size-6" weight="duotone" />
-						</span>
+						<img
+							src="/images/backpack.webp"
+							alt=""
+							width={176}
+							height={176}
+							className="m-0 size-12 shrink-0 rounded-lg object-cover"
+						/>
 						<span className="min-w-0">
 							<span className="block truncate font-semibold text-foreground">{checkout.item}</span>
 							<span className="block truncate text-muted-foreground">{checkout.quantity}</span>
@@ -106,9 +108,7 @@ export function CheckoutJourney({ caption }: { caption?: string }) {
 						<Line label={checkout.shipping} value={checkout.shippingAmount} />
 						<Line label={checkout.total} value={checkout.amount} strong />
 					</span>
-					<ScreenButton className="bg-foreground text-background">
-						{checkout.checkoutButton}
-					</ScreenButton>
+					<ScreenButton>{checkout.checkoutButton}</ScreenButton>
 				</Screen>
 				<Screen address="payment.stancer.com" label={checkout.paymentLabel} highlight>
 					<span className="text-muted-foreground">{checkout.order}</span>
@@ -122,9 +122,7 @@ export function CheckoutJourney({ caption }: { caption?: string }) {
 							<Field>CVC</Field>
 						</span>
 					</span>
-					<ScreenButton className="bg-site-accent text-primary-foreground">
-						{checkout.payButton}
-					</ScreenButton>
+					<ScreenButton>{checkout.payButton}</ScreenButton>
 				</Screen>
 				<Screen address={checkout.doneAddress} label={checkout.doneLabel}>
 					<span className="my-auto flex flex-col items-center text-center">

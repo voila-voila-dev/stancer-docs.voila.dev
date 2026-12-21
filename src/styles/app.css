@@ -78,3 +78,13 @@
 .shiki span[style*="--shiki-dark:#6A737D"] {
 	--shiki-dark: #8b949e !important;
 }
+
+/* Callouts stay quiet: every variant shares the neutral frame of a note, and
+ * only its icon carries the tone. */
+.docs-prose aside:has(> svg) {
+	background-color: color-mix(in oklch, var(--foreground) 3%, transparent);
+	border-color: var(--border);
+}
+.docs-prose aside > svg {
+	filter: saturate(0.65);
+}
