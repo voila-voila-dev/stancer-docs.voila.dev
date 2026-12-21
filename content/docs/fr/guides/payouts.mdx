@@ -1,0 +1,127 @@
+---
+title: Suivre vos reversements
+sidebarTitle: Reversements
+description: Stancer vous verse vos encaissements par virement. Retrouvez les ventes que chaque virement contient.
+sources:
+  - label: "Reversements"
+    href: https://docs.stancer.com/fr/Concepts/Payouts.html
+  - label: "API, statuts et codes de l’API"
+    href: https://docs.stancer.com/fr/API.html#statuts-et-codes-de-l-api
+  - label: "FAQ partenaire"
+    href: https://docs.stancer.com/fr/api-partner/FAQ.html
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<StatusFlow caption="Tout est automatique : vous n’avez rien à demander.">
+<Status name="pending" tone="active">En cours de validation</Status>
+<Status name="to_pay">Prêt à partir</Status>
+<Status name="sent">Virement envoyé</Status>
+<Status name="paid" tone="success">Reçu par votre banque</Status>
+</StatusFlow>
+
+## Quand l'argent arrive
+
+- Stancer garde vos encaissements 7 jours, à partir de la réception des fonds.
+- Le virement part un jour ouvré, commissions déduites.
+- Les remboursements et les contestations sont déduits aussi.
+
+## 1. Lister les reversements
+
+<RunsOn side="server" />
+
+Appelez [`GET /v2/payouts/`](/api/payouts/list-payouts).
+
+<CodeGroup>
+
+```bash title="curl"
+curl -G https://api.stancer.com/v2/payouts/ \
+  -u sprod_xxx: \
+  -d created=2026-12-01T00:00:00Z
+```
+
+```ts title="TypeScript"
+const url = new URL("https://api.stancer.com/v2/payouts/");
+url.searchParams.set("created", "2026-12-01T00:00:00Z");
+
+const response = await fetch(url, {
+  headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+});
+const { payouts = [] } = await response.json();
+```
+
+</CodeGroup>
+
+```json title="Un reversement (extrait)"
+{
+  "id": "pout_xxx",
+  "reference": "xxx",
+  "amount": 4890,
+  "fees": 83,
+  "fees_vat": 17,
+  "currency": "eur",
+  "status": "paid",
+  "date_bank": "2026-12-21"
+}
+```
+
+| Champ | À savoir |
+| --- | --- |
+| `amount` | Le montant, négatif si vos remboursements dépassent vos ventes |
+| `fees`, `fees_vat` | Les commissions et leur TVA |
+| `reference` | La référence du reversement |
+| `date_bank` | La date en banque |
+
+## 2. Retrouver les ventes
+
+<RunsOn side="server" />
+
+Trois appels donnent le détail d'un virement :
+
+- [`GET /v2/payouts/{id}/payments`](/api/payouts/list-payout-payments) : les paiements ;
+- [`GET /v2/payouts/{id}/refunds`](/api/payouts/list-payout-refunds) : les remboursements ;
+- [`GET /v2/payouts/{id}/disputes`](/api/payouts/list-payout-disputes) : les contestations.
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payouts/pout_xxx/payments \
+  -u sprod_xxx:
+```
+
+Chaque paiement porte votre `order_id` et sa commission dans `fee`. La commission est définitive quand le paiement est [`captured`](/guides/payment-lifecycle#payment-captured).
+
+## 3. Surveiller les échecs
+
+<RunsOn side="server" />
+
+| `payout.status` | Sens |
+| --- | --- |
+| <Term id="payout-pending">pending</Term> | En cours de validation |
+| <Term id="payout-to_pay">to_pay</Term> | Prêt à partir |
+| <Term id="payout-sent">sent</Term> | Virement envoyé |
+| <Term id="payout-paid">paid</Term> | Reçu par votre banque |
+| <Term id="payout-failed">failed</Term> | Échec : voyez votre Espace Client, puis le support |
+
+La référence cite aussi `early` et `error`, sans les décrire.
+
+## Recevoir l'argent plus tôt
+
+Écrivez à support@stancer.com avec les références `pout_xxx` et le motif. Un reversement anticipé coûte 2 % du montant, et la réponse arrive sous 48 heures ouvrées.
+
+## Tester
+
+Les reversements n'existent pas en test. Passez en production et encaissez un petit montant : c'est la seule façon de voir le parcours complet.
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Remboursements" icon="refund" href="/guides/refunds">
+    Remboursez tout ou partie d’un paiement.
+  </Card>
+  <Card title="Contestations" icon="dispute" href="/guides/disputes">
+    Répondez dans les 30 jours.
+  </Card>
+  <Card title="Mise en production" icon="launch" href="/guides/go-live">
+    La liste à vérifier avant d’ouvrir.
+  </Card>
+</CardGroup>

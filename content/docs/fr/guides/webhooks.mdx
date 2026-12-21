@@ -1,7 +1,7 @@
 ---
 title: Recevoir les webhooks
 sidebarTitle: Webhooks
-description: Stancer prévient votre serveur à chaque étape d'un paiement, même quand le payeur ne revient pas sur votre site.
+description: Stancer prévient votre serveur à chaque étape d’un paiement, même quand le payeur ne revient pas sur votre site.
 sources:
   - label: API, webhooks
     href: https://docs.stancer.com/fr/API.html#webhooks
@@ -12,7 +12,7 @@ lastVerified: 2026-12-21
 
 <Sequence actors={["payer", "server", "stancer", "bank"]} caption="Le payeur a disparu, la commande est quand même encaissée.">
 <Message from="payer" to="stancer">Saisit sa carte</Message>
-<Message from="stancer" to="bank">Demande l'autorisation</Message>
+<Message from="stancer" to="bank">Demande l’autorisation</Message>
 <Message from="bank" to="stancer">Fonds réservés</Message>
 <Message from="payer">Ferme son onglet</Message>
 <Message from="stancer" to="server" highlight>Envoie `payment.authorized`</Message>
@@ -58,17 +58,17 @@ const { id, secret } = await response.json();
 }
 ```
 
-Rangez `secret` avec vos autres secrets : il prouve que les événements viennent de Stancer.
+Rangez `secret` avec vos autres secrets : il prouve que les événements viennent de Stancer.
 
 ## 2. Vérifier la signature
 
 <RunsOn side="server" />
 
-Chaque événement arrive avec cet en-tête :
+Chaque événement arrive avec cet en-tête :
 
 <HeaderAnatomy name="Stancer-Signature">
-<HeaderPart value="t=1766354400">L'heure d'envoi, en secondes. Refusez au-delà d'une minute.</HeaderPart>
-<HeaderPart value="v1=5f2b8c…">Le HMAC SHA256 de `t`, d'un point et du corps reçu.</HeaderPart>
+<HeaderPart value="t=1766354400">L’heure d’envoi, en secondes. Refusez au-delà d’une minute.</HeaderPart>
+<HeaderPart value="v1=5f2b8c…">Le HMAC SHA256 de `t`, d’un point et du corps reçu.</HeaderPart>
 </HeaderAnatomy>
 
 ```ts title="verify-stancer-signature.ts"
@@ -102,7 +102,7 @@ export function isSignedByStancer(
 ```
 
 <Warning title="Signez le corps brut">
-Lisez le corps en texte avant de le convertir en JSON : un espace de différence et la signature ne correspond plus.
+Lisez le corps en texte avant de le convertir en JSON : un espace de différence et la signature ne correspond plus.
 </Warning>
 
 D'autres versions que `v1` pourront s'ajouter à l'en-tête. Ignorez celles que vous ne connaissez pas.
@@ -111,7 +111,7 @@ D'autres versions que `v1` pourront s'ajouter à l'en-tête. Ignorez celles que 
 
 <RunsOn side="server" />
 
-L'objet complet est dans `data`, tel que l'API le renvoie :
+L'objet complet est dans `data`, tel que l'API le renvoie :
 
 ```json title="Événement (extrait)"
 {
@@ -148,7 +148,7 @@ export async function POST(request: Request): Promise<Response> {
 
 ## Prévoir les ratés
 
-<RetryTimeline caption="15 tentatives en un jour et demi, de plus en plus espacées, puis l'événement est abandonné." />
+<RetryTimeline caption="15 tentatives en un jour et demi, de plus en plus espacées, puis l’événement est abandonné." />
 
 | Un événement peut | Votre parade |
 | --- | --- |
@@ -170,7 +170,7 @@ export async function POST(request: Request): Promise<Response> {
 | `product`, `price` | `created`, `updated`, `deleted` |
 
 <Note title="Pas encore disponibles">
-`payment.captured`, `payment.disputed`, `payment_intent.captured` et `subscription.unpaid`. Pour suivre une capture ou une contestation, interrogez l'API.
+`payment.captured`, `payment.disputed`, `payment_intent.captured` et `subscription.unpaid`. Pour suivre une capture ou une [contestation](/guides/disputes), interrogez l'API.
 </Note>
 
 ## Tester
@@ -179,12 +179,12 @@ export async function POST(request: Request): Promise<Response> {
 2. Créez un [paiement par carte](/guides/card-payment#1-créer-le-paiement) et payez avec `4000002500000003`.
 3. Fermez l'onglet dès que le paiement est validé.
 
-Résultat attendu : `payment.authorized` arrive, et la commande est capturée.
+Résultat attendu : `payment.authorized` arrive, et la commande est capturée.
 
 ## Et ensuite
 
 <CardGroup cols={3}>
-  <Card title="Capture différée" icon="hourglass" href="/guides/capture">
+  <Card title="Cycle de vie" icon="flow" href="/guides/payment-lifecycle">
     Tous les statuts d'un paiement.
   </Card>
   <Card title="Idempotence" icon="repeat" href="/guides/idempotency">

@@ -1,31 +1,42 @@
 ---
-title: Rembourser un paiement, en totalité ou en partie
-sidebarTitle: Remboursement
-description: Les routes de remboursement de l'API v2, le remboursement partiel et les statuts d'un remboursement.
+title: Rembourser un paiement
+sidebarTitle: Remboursements
+description: Rendez tout ou partie d’un paiement avec un seul appel.
 sources:
-  - label: Remboursements
+  - label: "Remboursements"
     href: https://docs.stancer.com/fr/Concepts/Refunds.html
-  - label: Spécification OpenAPI officielle
+  - label: "SDK"
+    href: https://docs.stancer.com/fr/CMS/SDK.html
+  - label: "FAQ partenaire"
+    href: https://docs.stancer.com/fr/api-partner/FAQ.html
+  - label: Spécification OpenAPI
     href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-Stancer permet deux remboursements : **total** (tout le montant de l'achat) ou **partiel** (une partie, par exemple pour un geste commercial).
+<StatusFlow caption="Le remboursement part dans les 24 heures.">
+<Status name="to_refund" tone="active">Demandé</Status>
+<Status name="refund_sent">En cours</Status>
+<Status name="refunded" tone="success">Payeur remboursé</Status>
+</StatusFlow>
 
-<Undocumented>
-La page officielle Remboursements renvoie, pour l'API, vers une section « Remboursements » de la documentation technique qui **n'existe pas** dans la page API v2. Ce guide s'appuie donc sur la seule spécification OpenAPI : les routes et leurs champs sont sûrs, leur comportement exact ne l'est pas.
-</Undocumented>
+## 1. Vérifier le statut du paiement
 
-## Les routes
+<RunsOn side="server" />
 
-La spécification propose deux façons de rembourser :
-
-| Route | Corps | Obligatoire |
+| [Statut du paiement](/guides/payment-lifecycle#les-statuts-du-paiement) | Remboursement total | Remboursement partiel |
 | --- | --- | --- |
-| `POST /v2/refunds/` | `payment`, `amount` | `payment` |
-| `POST /v2/payment_intents/{id}/refund` | `amount` | aucun champ |
+| [`authorized`](/guides/payment-lifecycle#payment-authorized) | Oui, aucun argent ne bouge | Non |
+| [`capture_sent`](/guides/payment-lifecycle#payment-capture_sent) | Attendez la fin de la capture | Attendez la fin de la capture |
+| [`captured`](/guides/payment-lifecycle#payment-captured) | Oui | Oui |
 
-Les deux champs `amount` sont des entiers entre 0 et 4 294 967 295.
+Un paiement est en général capturé 24 heures après l'autorisation.
+
+## 2. Demander le remboursement
+
+<RunsOn side="server" />
+
+Appelez [`POST /v2/refunds/`](/api/refunds/create-refund) avec l'identifiant `paym_xxx`. Il est dans le champ `payment` du payment intent. Sans `amount`, vous remboursez tout.
 
 <CodeGroup>
 
@@ -33,51 +44,86 @@ Les deux champs `amount` sont des entiers entre 0 et 4 294 967 295.
 curl https://api.stancer.com/v2/refunds/ \
   -u stest_xxx: \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
-  -d '{"payment": "paym_xxx", "amount": 50}'
+  -H "Idempotency-Key: 2e8c4b1a-6d3f-4a7e-b5c0-9f1d2e3a4b5c" \
+  -d '{"payment": "paym_xxx", "amount": 1500}'
 ```
 
-```ts title="TypeScript"
-const response = await fetch("https://api.stancer.com/v2/refunds/", {
-  method: "POST",
-  headers: {
-    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
-    "Content-Type": "application/json",
-    "Idempotency-Key": crypto.randomUUID(),
-  },
-  body: JSON.stringify({ payment: "paym_xxx", amount: 50 }),
-});
-const refund = await response.json();
+```ts title="refund-payment.ts"
+/** Refunds a payment: all of it, or `amount` cents. */
+export async function refundPayment(refund: {
+  payment: string; // paym_xxx
+  amount?: number;
+  idempotencyKey: string; // a UUID stored with the refund request
+}): Promise<{ id: string; status: string }> {
+  const response = await fetch("https://api.stancer.com/v2/refunds/", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": refund.idempotencyKey,
+    },
+    body: JSON.stringify({ payment: refund.payment, amount: refund.amount }),
+  });
+  if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+  return response.json();
+}
 ```
 
 </CodeGroup>
 
-<Undocumented>
-- **Sans `amount`** : la spécification le rend facultatif, sans dire si son absence déclenche un remboursement total.
-- **Quelle route choisir** : rien n'explique quand passer par `/v2/refunds/` ou par `/v2/payment_intents/{id}/refund`. Il existe aussi `/v2/payments/{id}/refund` et `/v2/checkout/{id}/refund`.
-- **Plusieurs remboursements partiels** sur un même paiement : non décrit.
-</Undocumented>
+```json title="Réponse (extrait)"
+{
+  "id": "refd_xxx",
+  "payment": "paym_xxx",
+  "amount": 1500,
+  "currency": "eur",
+  "status": "to_refund"
+}
+```
 
-Pour lister les remboursements d'un paiement : `GET /v2/payment_intents/{id}/refunds` ou `GET /v2/payments/{id}/refunds`.
+<Warning title="Un remboursement ne s’annule pas">
+Demandez une confirmation avant d'appeler l'API.
+</Warning>
 
-## Statuts d'un remboursement
+## 3. Suivre le remboursement
 
-| Statut (API) | Libellé Espace Client | Sens |
-| --- | --- | --- |
-| `to_refund` | À rembourser | Remboursement exécuté dans les 24 heures |
-| `awaiting_approval` | En attente de validation | Vérification manuelle, exigée pour les gros montants : peut prendre quelques jours |
-| `refund_sent` | Remboursement envoyé | En cours d'exécution |
-| `refunded` | Remboursé | Le payeur est remboursé |
-| `payment_canceled` | Paiement annulé | Le paiement d'origine a été annulé |
-| `failed` | Echoué | Le remboursement a échoué |
-| `not_honored` | Non honoré | La banque du payeur a refusé le remboursement |
+<RunsOn side="server" />
 
-Les valeurs de la colonne « API » viennent de l'enum `RefundStatus` de la spécification ; la correspondance avec les libellés de l'Espace Client est la nôtre, faite sur le sens, la doc officielle ne la donne pas.
+Relisez-le avec [`GET /v2/refunds/{id}`](/api/refunds/get-refund).
 
-<Note>
-Un paiement en `capture_sent` ne peut pas encore être remboursé : il faut attendre la fin de la capture (statuts de paiement, [Capture](/guides/capture)).
-</Note>
+| `refund.status` | Sens |
+| --- | --- |
+| <Term id="refund-to_refund">to_refund</Term> | Part dans les 24 heures |
+| <Term id="refund-awaiting_approval">awaiting_approval</Term> | Gros montant, vérifié à la main : quelques jours |
+| <Term id="refund-refund_sent">refund_sent</Term> | En cours |
+| <Term id="refund-refunded">refunded</Term> | Payeur remboursé |
+| <Term id="refund-payment_canceled">payment_canceled</Term> | Le paiement a été annulé |
+| <Term id="refund-not_honored">not_honored</Term> | Refusé par la banque du payeur |
+| <Term id="refund-failed">failed</Term> | Échec |
 
-## Hors API
+## À savoir
 
-Depuis l'Espace Client (pages Paiements ou Clients, bouton « Rembourser ») ou avec le terminal Stancer et votre carte commerçant. Le détail est dans la page officielle.
+- Stancer n'envoie pas d'e-mail au payeur pour un remboursement fait par l'API. Prévenez-le.
+- Si votre solde Stancer est vide, le montant est prélevé sur votre compte bancaire.
+- Une carte expirée depuis longtemps peut faire échouer le remboursement.
+
+## Tester
+
+1. Payez 49,90 € avec `4000000000000077`, une carte capturée tout de suite.
+2. Remboursez 15 €.
+
+Résultat attendu : un remboursement `refd_xxx`, au statut `to_refund`.
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Reversements" icon="payout" href="/guides/payouts">
+    Rapprochez chaque virement de vos ventes.
+  </Card>
+  <Card title="Contestations" icon="dispute" href="/guides/disputes">
+    Répondez dans les 30 jours.
+  </Card>
+  <Card title="Idempotence" icon="repeat" href="/guides/idempotency">
+    Rejouez une requête sans débiter deux fois.
+  </Card>
+</CardGroup>

@@ -1,0 +1,145 @@
+---
+title: Répondre à une contestation
+sidebarTitle: Contestations
+description: Le payeur demande à sa banque de reprendre l’argent. Repérez la contestation, puis acceptez-la ou envoyez vos preuves.
+sources:
+  - label: "Contestations"
+    href: https://docs.stancer.com/fr/Concepts/Disputes.html
+  - label: "API, webhooks"
+    href: https://docs.stancer.com/fr/API.html#webhooks
+  - label: "API, statuts et codes de l’API"
+    href: https://docs.stancer.com/fr/API.html#statuts-et-codes-de-l-api
+  - label: Spécification OpenAPI
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<Lifecycle caption="Vous avez 30 jours pour répondre à une contestation ouverte.">
+<Stage name="open" tone="active" means="La somme vous est retirée, à vous de répondre">
+<Exit name="accepted" tone="neutral">Vous acceptez</Exit>
+<Exit name="out_of_time">30 jours sans réponse</Exit>
+<Exit name="not_contestable">Aucune réponse possible</Exit>
+</Stage>
+<Stage name="evidence_pending" means="Vos preuves partent" />
+<Stage name="evidence_sent" means="Preuves transmises" />
+<Stage name="evidence_verification" means="Les banques tranchent, en 30 jours environ">
+<Exit name="lost">L’argent reste au payeur</Exit>
+</Stage>
+<Stage name="won" tone="success" means="La somme et les frais vous sont rendus" />
+</Lifecycle>
+
+Un payeur peut contester jusqu'à 13 mois après l'achat.
+
+## 1. Repérer les contestations
+
+<RunsOn side="server" />
+
+Aucun webhook ne les annonce pour l'instant. Interrogez [`GET /v2/disputes/`](/api/disputes/list-disputes) une fois par jour.
+
+<CodeGroup>
+
+```bash title="curl"
+curl -G https://api.stancer.com/v2/disputes/ \
+  -u stest_xxx: \
+  -d created=2026-12-20T00:00:00Z \
+  -d limit=100
+```
+
+```ts title="list-disputes.ts"
+interface Dispute {
+  id: string; // dspt_xxx
+  payment: string; // paym_xxx
+  amount: number;
+  response: string;
+  status: string;
+}
+
+/** Every dispute created since a date, page after page. */
+export async function listDisputes(since: Date): Promise<ReadonlyArray<Dispute>> {
+  const found: Dispute[] = [];
+  for (;;) {
+    const url = new URL("https://api.stancer.com/v2/disputes/");
+    url.searchParams.set("created", since.toISOString());
+    url.searchParams.set("start", String(found.length));
+    url.searchParams.set("limit", "100");
+    const response = await fetch(url, {
+      headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+    });
+    if (!response.ok) throw new Error(`Stancer answered ${response.status}`);
+
+    const { range, disputes = [] } = await response.json();
+    found.push(...disputes);
+    if (!range?.has_more || disputes.length === 0) return found;
+  }
+}
+```
+
+</CodeGroup>
+
+```json title="Réponse (extrait)"
+{
+  "range": { "start": 0, "limit": 100, "has_more": false },
+  "disputes": [
+    {
+      "id": "dspt_xxx",
+      "payment": "paym_xxx",
+      "amount": 4990,
+      "response": "4853",
+      "status": "open"
+    }
+  ]
+}
+```
+
+Le motif est dans `response` : cherchez-le dans les [codes de contestation](/guides/decline-codes#contestations-par-carte).
+
+## 2. Répondre
+
+Parlez d'abord au payeur : un malentendu se règle souvent sans la banque.
+
+Ensuite, dans votre [Espace Client](https://manage.stancer.com/fr), rubrique Mes Contestations :
+
+- Vous avez livré : cliquez sur « Soumettre une preuve » et joignez un reçu, un bon de livraison ou une attestation.
+- Le payeur a raison : acceptez la contestation.
+
+L'API ne permet pas d'envoyer de preuves.
+
+## 3. Suivre la décision
+
+<RunsOn side="server" />
+
+Relisez la contestation avec [`GET /v2/disputes/{id}`](/api/disputes/get-dispute). La décision est définitive.
+
+| `dispute.status` | Sens |
+| --- | --- |
+| <Term id="dispute-status-open">open</Term> | À vous de répondre, pendant 30 jours |
+| <Term id="dispute-status-evidence_pending">evidence_pending</Term> | Vos preuves partent |
+| <Term id="dispute-status-evidence_sent">evidence_sent</Term> | Preuves transmises |
+| <Term id="dispute-status-evidence_verification">evidence_verification</Term> | Décision en cours |
+| <Term id="dispute-status-won">won</Term> | Gagnée : la somme et les frais vous sont rendus |
+| <Term id="dispute-status-lost">lost</Term> | Perdue |
+| <Term id="dispute-status-accepted">accepted</Term> | Vous l'avez acceptée |
+| <Term id="dispute-status-out_of_time">out_of_time</Term> | Trop tard pour répondre |
+| <Term id="dispute-status-not_contestable">not_contestable</Term> | Aucune réponse possible |
+
+<Tip title="Moins de contestations">
+Gardez une preuve de chaque livraison, et prévenez vos clients avant chaque [prélèvement](/guides/sepa-direct-debit).
+</Tip>
+
+## Tester
+
+Payez avec `4000000000000259` ou avec l'IBAN `BE08510007547063`. Résultat attendu : le paiement passe à [`disputed`](/guides/payment-lifecycle#payment-disputed).
+
+## Et ensuite
+
+<CardGroup cols={3}>
+  <Card title="Refus bancaires" icon="declined" href="/guides/decline-codes">
+    Trouvez la cause d’un refus.
+  </Card>
+  <Card title="Reversements" icon="payout" href="/guides/payouts">
+    Rapprochez chaque virement de vos ventes.
+  </Card>
+  <Card title="3-D Secure" icon="shield" href="/guides/3d-secure">
+    La banque authentifie le payeur.
+  </Card>
+</CardGroup>
