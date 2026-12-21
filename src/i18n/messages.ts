@@ -1,3 +1,4 @@
+import type { Actor } from "#/components/diagrams/actors";
 import type { Locale } from "#/i18n/locales";
 
 /** The site's own words, beside the docs chrome's (`docs-messages.ts`). */
@@ -56,9 +57,49 @@ export interface SiteMessages {
 		specificationSource: string;
 		apiPageSource: string;
 	};
+	/** Where the code of a step runs. */
+	runsOn: { server: string; browser: string };
+	diagrams: {
+		actors: Readonly<Record<Actor, string>>;
+		retries: {
+			attempt: (attempt: number) => string;
+			elapsed: (seconds: number) => string;
+		};
+		/** The three screens the payer goes through. */
+		checkout: {
+			cartAddress: string;
+			cartLabel: string;
+			cartTitle: string;
+			item: string;
+			amount: string;
+			checkoutButton: string;
+			paymentLabel: string;
+			expiry: string;
+			payButton: string;
+			doneAddress: string;
+			doneLabel: string;
+			doneTitle: string;
+		};
+	};
 	stillStuckTitle: string;
 	stillStuckBody: string;
 	stillStuckLink: string;
+}
+
+/** A duration in its two largest units: `1 h 19 min`. */
+function formatDuration(seconds: number, dayUnit: string): string {
+	const units = [
+		[Math.floor(seconds / 86_400), dayUnit],
+		[Math.floor(seconds / 3600) % 24, "h"],
+		[Math.floor(seconds / 60) % 60, "min"],
+		[seconds % 60, "s"],
+	] as const;
+	const largest = units.findIndex(([value]) => value > 0);
+	return units
+		.slice(largest, largest + 2)
+		.filter(([value]) => value > 0)
+		.map(([value, unit]) => `${value}\u00a0${unit}`)
+		.join(" ");
 }
 
 const fr: SiteMessages = {
@@ -110,6 +151,33 @@ const fr: SiteMessages = {
 		exampleLabel: "Exemple :",
 		specificationSource: "Spécification OpenAPI officielle de Stancer",
 		apiPageSource: "API (docs.stancer.com)",
+	},
+	runsOn: { server: "Sur votre serveur", browser: "Dans le navigateur" },
+	diagrams: {
+		actors: {
+			payer: "Payeur",
+			server: "Votre serveur",
+			stancer: "Stancer",
+			bank: "Banque",
+		},
+		retries: {
+			attempt: (attempt) => `n°\u00a0${attempt}`,
+			elapsed: (seconds) => formatDuration(seconds, "j"),
+		},
+		checkout: {
+			cartAddress: "example.org/panier",
+			cartLabel: "Votre site",
+			cartTitle: "Panier",
+			item: "Sac à dos",
+			amount: "49,90\u00a0€",
+			checkoutButton: "Commander",
+			paymentLabel: "La page de paiement",
+			expiry: "MM / AA",
+			payButton: "Payer 49,90\u00a0€",
+			doneAddress: "example.org/merci",
+			doneLabel: "Votre return_url",
+			doneTitle: "Merci pour votre commande",
+		},
 	},
 	stillStuckTitle: "Un doute ?",
 	stillStuckBody:
@@ -164,6 +232,33 @@ const en: SiteMessages = {
 		exampleLabel: "Example:",
 		specificationSource: "Official Stancer OpenAPI specification",
 		apiPageSource: "API (docs.stancer.com)",
+	},
+	runsOn: { server: "On your server", browser: "In the browser" },
+	diagrams: {
+		actors: {
+			payer: "Payer",
+			server: "Your server",
+			stancer: "Stancer",
+			bank: "Bank",
+		},
+		retries: {
+			attempt: (attempt) => `#${attempt}`,
+			elapsed: (seconds) => formatDuration(seconds, "d"),
+		},
+		checkout: {
+			cartAddress: "example.org/cart",
+			cartLabel: "Your site",
+			cartTitle: "Cart",
+			item: "Backpack",
+			amount: "€49.90",
+			checkoutButton: "Check out",
+			paymentLabel: "The payment page",
+			expiry: "MM / YY",
+			payButton: "Pay €49.90",
+			doneAddress: "example.org/thanks",
+			doneLabel: "Your return_url",
+			doneTitle: "Thank you for your order",
+		},
 	},
 	stillStuckTitle: "In doubt?",
 	stillStuckBody:

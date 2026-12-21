@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 
+import GithubSlugger from "github-slugger";
+
+import { apiReference } from "#/docs/api-reference";
 import { readFrontmatter } from "#/docs/frontmatter";
-import { localizedPath, locales } from "#/i18n/locales";
+import { pageHref } from "#/docs/page-address";
+import { API_REFERENCE_ROOT } from "#/docs/roots";
+import { locales } from "#/i18n/locales";
 import { docsNavigation } from "#content/docs/navigation";
 
 const CONTENT_DIRECTORY = path.join(import.meta.dir, "../content/docs");
@@ -41,6 +46,28 @@ function navigationSlugs(locale: (typeof locales)[number]): ReadonlyArray<string
 	);
 }
 
+/** The body without its code fences, whose comments and URLs are neither headings nor links. */
+function proseOf(body: string): string {
+	return body.replace(/^```[\s\S]*?^```$/gmu, "");
+}
+
+/** The ids rehype-slug gives the headings of a page. */
+function headingAnchors(body: string): ReadonlySet<string> {
+	const slugger = new GithubSlugger();
+	return new Set(
+		[...proseOf(body).matchAll(/^#{2,6} (.+)$/gmu)].map(([, text = ""]) =>
+			slugger.slug(text.replace(/[`*]/gu, "").trim()),
+		),
+	);
+}
+
+/** Every link of a page to the site itself: Markdown, a card's `href="…"`, a prop's `href: "…"`. */
+function internalLinks(body: string): ReadonlyArray<string> {
+	return [...proseOf(body).matchAll(/(?:\]\(|href="|href: ")([/#][^)"\s]*)/gu)].map(
+		([, href = ""]) => href,
+	);
+}
+
 const pages = await contentPages();
 
 describe("content", () => {
@@ -71,23 +98,22 @@ describe("content", () => {
 		}
 	});
 
-	test("every internal link names a page of its own language or the API reference", () => {
-		const hrefs = new Set(
-			pages.map((page) => localizedPath(page.locale, page.slug === "index" ? "/" : `/${page.slug}`)),
+	test("every internal link reaches a page, an API operation and an existing anchor", () => {
+		const anchorsByHref = new Map<string, ReadonlySet<string>>([
+			...pages.map((page) => [pageHref(page.locale, page.slug), headingAnchors(page.body)] as const),
+			[API_REFERENCE_ROOT, new Set<string>()],
+			...apiReference.operations.map(({ href }) => [href, new Set<string>()] as const),
+		]);
+		const dead = pages.flatMap((page) =>
+			internalLinks(page.body)
+				.filter((link) => {
+					const [path = "", anchor] = link.split("#");
+					const target = path === "" ? pageHref(page.locale, page.slug) : path.replace(/(.)\/$/u, "$1");
+					const anchors = anchorsByHref.get(target);
+					return !anchors || (anchor !== undefined && !anchors.has(decodeURIComponent(anchor)));
+				})
+				.map((link) => `${page.file} → ${link}`),
 		);
-		const dead: string[] = [];
-		for (const page of pages) {
-			for (const [, href = ""] of page.body.matchAll(/\]\((\/[^)\s#]*)/gu)) {
-				if (!href.startsWith("/api/") && href !== "/api" && !hrefs.has(href.replace(/(.)\/$/u, "$1"))) {
-					dead.push(`${page.file} → ${href}`);
-				}
-			}
-			for (const [, href = ""] of page.body.matchAll(/href="(\/[^"#]*)"/gu)) {
-				if (!href.startsWith("/api") && !hrefs.has(href.replace(/(.)\/$/u, "$1"))) {
-					dead.push(`${page.file} → ${href}`);
-				}
-			}
-		}
 		expect(dead).toEqual([]);
 	});
 
