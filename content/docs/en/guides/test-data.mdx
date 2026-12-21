@@ -1,92 +1,114 @@
 ---
 title: Test cards and IBANs
 sidebarTitle: Test data
-description: The card numbers and IBANs that simulate each API response in the test environment, disputes and captures included.
+description: "A number for each response of the API: accepted, declined, captured, disputed."
 sources:
-  - label: API, test data
+  - label: "API, test data"
     href: https://docs.stancer.com/en/API.html#test-data
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
 lastVerified: 2026-12-21
 ---
 
-With an `stest_` key, each of these cards and IBANs triggers a specific API response: acceptance, refusal, automatic capture, dispute.
+Use them with a `stest_` [key](/en/guides/api-keys), never in live mode.
 
-<Warning>
-This data is for **test only**. Using it in a live flow may cause unexpected behaviour and compromise your integration.
-</Warning>
+## Cards by result
 
-## Test cards
+| Card | Result | 3-D Secure |
+| --- | --- | --- |
+| `4000002500000003` | Accepted | Possible |
+| `4242424242424242` | Accepted | Not required |
+| `4000000000003055` | Accepted | Card not enrolled |
+| `4000000000000077` | Accepted, captured right away | Possible |
+| `4000000000003220` | Declined [`A1`](/en/guides/decline-codes#code-A1) | Required |
+| `4000000000000002` | Declined [`05`](/en/guides/decline-codes#code-05) | Possible |
+| `4000000000009995` | Declined [`51`](/en/guides/decline-codes#code-51) | Possible |
+| `4000000000009987` | Declined [`41`](/en/guides/decline-codes#code-41) | Possible |
+| `4000000000000259` | Accepted, then disputed | Possible |
+| `4000000000001976` | Accepted, then disputed | Possible |
+| `4000000000005423` | Accepted, then disputed | Possible |
 
-<Undocumented>
-The expiry date and CVC to enter with these cards are not specified.
-</Undocumented>
+<Note title="Expiry date and CVC">
+Stancer does not say which ones to type. Any future date and three digits are the usual choice.
+</Note>
 
-| Number | Brand | Country | 3DS | Response code | Labels | Status | Usage |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 4000000400000008 | Visa | AT 🇦🇹 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000000560000004 | Visa | BE 🇧🇪 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000002080000001 | Visa | DK 🇩🇰 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000002460000001 | Visa | FI 🇫🇮 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000002500000003 | CB | FR 🇫🇷 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000002760000016 | Visa | DE 🇩🇪 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000003720000005 | Visa | IE 🇮🇪 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000003800000008 | Visa | IT 🇮🇹 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000004420000006 | Visa | LU 🇱🇺 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000005280000002 | Visa | NL 🇳🇱 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000005780000007 | Visa | NO 🇳🇴 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000006200000007 | Visa | PT 🇵🇹 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000006430000009 | Visa | RU 🇷🇺 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000007240000007 | Visa | ES 🇪🇸 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000007520000008 | Visa | SE 🇸🇪 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000007560000009 | Visa | CH 🇨🇭 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000008260000000 | Visa | GB 🇬🇧 | Optional | 00 | OK | Accepted | Payment Page |
-| 4242424242424242 | Visa | US 🇺🇸 | Not required | 00 | OK | Accepted | Payment Page |
-| 4444333322221111 | Visa | US 🇺🇸 | Not required | 00 | OK | Accepted | Payment Page |
-| 4111111111111111 | Visa | US 🇺🇸 | Not required | 00 | OK | Accepted | Payment Page |
-| 5555555555554444 | Mastercard | US 🇺🇸 | Optional | 00 | OK | Accepted | Payment Page |
-| 5200828282828210 | Mastercard | US 🇺🇸 | Optional | 00 | OK | Accepted | Payment Page |
-| 5105105105105100 | Mastercard | US 🇺🇸 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000000000003055 | Visa | US 🇺🇸 | Not enrolled | 00 | OK | Accepted | Payment Page |
-| 4000000760000002 | Visa | BR 🇧🇷 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000001240000000 | Visa | CA 🇨🇦 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000004840000008 | Visa | MX 🇲🇽 | Optional | 00 | OK | Accepted | Payment Page |
-| 4000000000000077 | Visa | FR 🇫🇷 | Optional | 00 | OK | Captured | API (HPP, TTPOI, TPE, CMS etc) |
-| 4000000000003220 | Visa | US 🇺🇸 | Required | A1 | Must perform 3DS | Refused | Payment Page |
-| 4000000000000002 | Visa | FR 🇫🇷 | Optional | 05 | Do not honor | Refused | Payment Page |
-| 4000000000009995 | Visa | FR 🇫🇷 | Optional | 51 | Insufficient fund | Refused | Payment Page |
-| 4000000000009987 | Visa | FR 🇫🇷 | Optional | 41 | Lost card | Refused | Payment Page |
-| 4000000000000259 | Visa | FR 🇫🇷 | Optional | 00 | OK | Disputed | API (HPP, TTPOI, TPE, CMS etc) |
-| 4000000000001976 | Visa | FR 🇫🇷 | Optional | 00 | OK | Disputed | API (HPP, TTPOI, TPE, CMS etc) |
-| 4000000000005423 | Visa | FR 🇫🇷 | Optional | 00 | OK | Disputed | API (HPP, TTPOI, TPE, CMS etc) |
+## IBANs by result
 
-## Test IBANs
+| IBAN | Result | Name | Date of birth |
+| --- | --- | --- | --- |
+| `FR1420041010050500013M02606` | Accepted | Pierre Martin | 1978-09-09 |
+| `FR9430003000409249176322Z50` | Accepted | Gilles Dupont | 1987-06-18 |
+| `FR2990665286926539507769811` | Declined [`AC01`](/en/guides/decline-codes#sepa-AC01) | Jean Banbois | 1992-11-23 |
+| `FR8191676442817818484578833` | Declined [`AC04`](/en/guides/decline-codes#sepa-AC04) | Marie-Jeanne Sansbanque | 1993-12-24 |
+| `FR3083648641551044006702169` | Declined [`AC06`](/en/guides/decline-codes#sepa-AC06) | Marc Barrer | 1994-01-25 |
+| `FR4200838098473368525032012` | Declined [`AG01`](/en/guides/decline-codes#sepa-AG01) | Sophie Fontek | 1995-02-26 |
+| `FR7099253427049384102178149` | Declined [`AM04`](/en/guides/decline-codes#sepa-AM04) | Hector Fauché | 1996-03-27 |
+| `FR7240745948453163519978561` | Declined [`MD01`](/en/guides/decline-codes#sepa-MD01) | Lillianne Sansmandat | 1997-04-28 |
+| `FR5533686478441573584650545` | Declined [`MD06`](/en/guides/decline-codes#sepa-MD06) | Vincent Refusé | 1998-05-29 |
+| `FR2488294045573706143240475` | Declined [`MS02`](/en/guides/decline-codes#sepa-MS02) | Eric Indécis | 1999-06-30 |
+| `BE08510007547063` | Accepted, then disputed [`AM04`](/en/guides/decline-codes#sepa-AM04) | Camille Honnête | 1988-07-19 |
+| `ES5000120345030000067892` | Accepted, then disputed [`AC04`](/en/guides/decline-codes#sepa-AC04) | Pepito Pérez | 1990-09-21 |
 
-| IBAN | Country | Name | Birthdate | Response code | Labels | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| AT611904300234573201 | AT 🇦🇹 | Otto Normalverbraucher | 1971-02-02 | 00 | OK | Accepted |
-| BE62510007547061 | BE 🇧🇪 | Jef Van Pijperzele | 1972-03-03 | 00 | OK | Accepted |
-| CH2089144321842946678 | CH 🇨🇭 | Leonhard Euler | 1973-04-04 | 00 | OK | Accepted |
-| DE89370400440532013000 | DE 🇩🇪 | Max Mustermann | 1974-05-05 | 00 | OK | Accepted |
-| EE382200221020145685 | EE 🇪🇪 | Friedrich Robert Faehlmann | 1975-06-06 | 00 | OK | Accepted |
-| ES0700120345030000067890 | ES 🇪🇸 | Juan Pérez | 1976-07-07 | 00 | OK | Accepted |
-| FI2112345600000785 | FI 🇫🇮 | Maija Meikäläinen | 1977-08-08 | 00 | OK | Accepted |
-| FR1420041010050500013M02606 | FR 🇫🇷 | Pierre Martin | 1978-09-09 | 00 | OK | Accepted |
-| GB33BUKB20201555555555 | GB 🇬🇧 | John Doe | 1970-01-01 | 00 | OK | Accepted |
-| IE29AIBK93115212345678 | IE 🇮🇪 | John Kilkenny | 1979-10-10 | 00 | OK | Accepted |
-| LT121000011101001000 | LT 🇱🇹 | Jonas Petraitis | 1980-11-11 | 00 | OK | Accepted |
-| LU280019400644750000 | LU 🇱🇺 | Adalbert Boros | 1981-12-12 | 00 | OK | Accepted |
-| IT02A0301926102000000490887 | IT 🇮🇹 | Piero Pers | 1982-01-13 | 00 | OK | Accepted |
-| NL39RABO0300065264 | NL 🇳🇱 | Jan Modaal | 1983-02-14 | 00 | OK | Accepted |
-| NO9386011117947 | NO 🇳🇴 | Peder Aas | 1984-03-15 | 00 | OK | Accepted |
-| PT50000201231234567890154 | PT 🇵🇹 | Jan Kowalski | 1985-04-16 | 00 | OK | Accepted |
-| SE3550000000054910000003 | SE 🇸🇪 | Lisa Svensson | 1986-05-17 | 00 | OK | Accepted |
-| FR9430003000409249176322Z50 | FR 🇫🇷 | Gilles Dupont | 1987-06-18 | 00 | OK | Accepted |
-| FR2990665286926539507769811 | FR 🇫🇷 | Jean Banbois | 1992-11-23 | AC01 | Incorrect Account Number | Refused |
-| FR8191676442817818484578833 | FR 🇫🇷 | Marie-Jeanne Sansbanque | 1993-12-24 | AC04 | Closed Account Number | Refused |
-| FR3083648641551044006702169 | FR 🇫🇷 | Marc Barrer | 1994-01-25 | AC06 | Blocked Account | Refused |
-| FR4200838098473368525032012 | FR 🇫🇷 | Sophie Fontek | 1995-02-26 | AG01 | Transaction Forbidden | Refused |
-| FR7099253427049384102178149 | FR 🇫🇷 | Hector Fauché | 1996-03-27 | AM04 | Insufficient Funds | Refused |
-| FR7240745948453163519978561 | FR 🇫🇷 | Lillianne Sansmandat | 1997-04-28 | MD01 | No Mandate | Refused |
-| FR5533686478441573584650545 | FR 🇫🇷 | Vincent Refusé | 1998-05-29 | MD06 | Refund Request By End Customer | Refused |
-| FR2488294045573706143240475 | FR 🇫🇷 | Eric Indécis | 1999-06-30 | MS02 | Not Specified Reason Customer Generated | Refused |
-| BE08510007547063 | BE 🇧🇪 | Camille Honnête | 1988-07-19 | AM04 | Insufficient Funds | Disputed |
-| ES5000120345030000067892 | ES 🇪🇸 | Pepito Pérez | 1990-09-21 | AC04 | Closed Account Number | Disputed |
+## Accepted cards by country
+
+| Country | Card | Brand | 3-D Secure |
+| --- | --- | --- | --- |
+| AT 🇦🇹 | `4000000400000008` | Visa | Possible |
+| BE 🇧🇪 | `4000000560000004` | Visa | Possible |
+| BR 🇧🇷 | `4000000760000002` | Visa | Possible |
+| CA 🇨🇦 | `4000001240000000` | Visa | Possible |
+| CH 🇨🇭 | `4000007560000009` | Visa | Possible |
+| DE 🇩🇪 | `4000002760000016` | Visa | Possible |
+| DK 🇩🇰 | `4000002080000001` | Visa | Possible |
+| ES 🇪🇸 | `4000007240000007` | Visa | Possible |
+| FI 🇫🇮 | `4000002460000001` | Visa | Possible |
+| GB 🇬🇧 | `4000008260000000` | Visa | Possible |
+| IE 🇮🇪 | `4000003720000005` | Visa | Possible |
+| IT 🇮🇹 | `4000003800000008` | Visa | Possible |
+| LU 🇱🇺 | `4000004420000006` | Visa | Possible |
+| MX 🇲🇽 | `4000004840000008` | Visa | Possible |
+| NL 🇳🇱 | `4000005280000002` | Visa | Possible |
+| NO 🇳🇴 | `4000005780000007` | Visa | Possible |
+| PT 🇵🇹 | `4000006200000007` | Visa | Possible |
+| RU 🇷🇺 | `4000006430000009` | Visa | Possible |
+| SE 🇸🇪 | `4000007520000008` | Visa | Possible |
+| US 🇺🇸 | `4444333322221111` | Visa | Not required |
+| US 🇺🇸 | `4111111111111111` | Visa | Not required |
+| US 🇺🇸 | `5555555555554444` | Mastercard | Possible |
+| US 🇺🇸 | `5200828282828210` | Mastercard | Possible |
+| US 🇺🇸 | `5105105105105100` | Mastercard | Possible |
+
+## Accepted IBANs by country
+
+| Country | IBAN | Name | Date of birth |
+| --- | --- | --- | --- |
+| AT 🇦🇹 | `AT611904300234573201` | Otto Normalverbraucher | 1971-02-02 |
+| BE 🇧🇪 | `BE62510007547061` | Jef Van Pijperzele | 1972-03-03 |
+| CH 🇨🇭 | `CH2089144321842946678` | Leonhard Euler | 1973-04-04 |
+| DE 🇩🇪 | `DE89370400440532013000` | Max Mustermann | 1974-05-05 |
+| EE 🇪🇪 | `EE382200221020145685` | Friedrich Robert Faehlmann | 1975-06-06 |
+| ES 🇪🇸 | `ES0700120345030000067890` | Juan Pérez | 1976-07-07 |
+| FI 🇫🇮 | `FI2112345600000785` | Maija Meikäläinen | 1977-08-08 |
+| GB 🇬🇧 | `GB33BUKB20201555555555` | John Doe | 1970-01-01 |
+| IE 🇮🇪 | `IE29AIBK93115212345678` | John Kilkenny | 1979-10-10 |
+| IT 🇮🇹 | `IT02A0301926102000000490887` | Piero Pers | 1982-01-13 |
+| LT 🇱🇹 | `LT121000011101001000` | Jonas Petraitis | 1980-11-11 |
+| LU 🇱🇺 | `LU280019400644750000` | Adalbert Boros | 1981-12-12 |
+| NL 🇳🇱 | `NL39RABO0300065264` | Jan Modaal | 1983-02-14 |
+| NO 🇳🇴 | `NO9386011117947` | Peder Aas | 1984-03-15 |
+| PT 🇵🇹 | `PT50000201231234567890154` | Jan Kowalski | 1985-04-16 |
+| SE 🇸🇪 | `SE3550000000054910000003` | Lisa Svensson | 1986-05-17 |
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Card payment" icon="card" href="/en/guides/card-payment">
+    Redirect to a ready-made payment page.
+  </Card>
+  <Card title="SEPA Direct Debit" icon="bank" href="/en/guides/sepa-direct-debit">
+    Have a mandate signed, or import yours.
+  </Card>
+  <Card title="Bank declines" icon="declined" href="/en/guides/decline-codes">
+    Find the cause of a decline.
+  </Card>
+</CardGroup>

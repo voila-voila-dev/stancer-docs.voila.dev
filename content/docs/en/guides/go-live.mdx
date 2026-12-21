@@ -1,0 +1,84 @@
+---
+title: Go live
+sidebarTitle: Go live
+description: Change the key, declare your webhook again, take a small payment. Here is the list to check first.
+sources:
+  - label: "Get started"
+    href: https://docs.stancer.com/en/GetStarted.html
+  - label: "API, key concepts"
+    href: https://docs.stancer.com/en/API.html#key-concepts
+  - label: "API, webhooks"
+    href: https://docs.stancer.com/en/API.html#webhooks
+  - label: "Partner FAQ"
+    href: https://docs.stancer.com/en/api-partner/FAQ.html
+  - label: "FAQ"
+    href: https://docs.stancer.com/en/FAQ.html
+  - label: OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+<StatusFlow caption="The code stays the same, only the key changes.">
+<Status name="stest_xxx" tone="active">Your tests pass</Status>
+<Status name="sprod_xxx">Your file is approved</Status>
+<Status name="€1.00" tone="success">A real payment</Status>
+</StatusFlow>
+
+## 1. Check your integration
+
+| Check that | Guide |
+| --- | --- |
+| Your key stays on the server | [Keys and environments](/en/guides/api-keys#3-keep-the-key-secret) |
+| Every amount is in cents | [Card payment](/en/guides/card-payment#1-create-the-payment) |
+| `capture` is always sent | [Delayed capture](/en/guides/capture) |
+| An order ships only after you read the status | [Payment lifecycle](/en/guides/payment-lifecycle) |
+| A closed tab does not lose the order | [Webhooks](/en/guides/webhooks) |
+| The webhook signature is verified | [Webhooks](/en/guides/webhooks#2-verify-the-signature) |
+| An event received twice ships only once | [Webhooks](/en/guides/webhooks#plan-for-failures) |
+| Every charge carries an idempotency key | [Idempotency](/en/guides/idempotency) |
+| Sensitive reasons are not shown to the payer | [Bank declines](/en/guides/decline-codes) |
+| Disputes are read every day | [Disputes](/en/guides/disputes) |
+
+## 2. Replay the test cases
+
+| Card | Your site must |
+| --- | --- |
+| `4000002500000003` | Confirm the order |
+| `4000000000009995` | Offer another payment method |
+| `4000000000003220` | Go through 3-D Secure |
+| `4000000000000259` | Report the dispute |
+
+## 3. Change the key
+
+<RunsOn side="server" />
+
+1. Replace `stest_xxx` with `sprod_xxx` in your server configuration.
+2. [Declare your webhook](/en/guides/webhooks#1-declare-your-url) again, with the live key.
+3. Store the new `secret`.
+
+<Warning title="Remove the test cards">
+They can break your integration in live mode.
+</Warning>
+
+## 4. Take a real payment
+
+1. Pay €1 with your own card.
+2. Check that the webhook arrives and that the order is confirmed.
+3. Refund it.
+4. Find the [payout](/en/guides/payouts) the following week.
+
+Your company name can take 48 hours to appear on the payers' statements.
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Webhooks" icon="bell" href="/en/guides/webhooks">
+    Get notified, even if the payer closes their tab.
+  </Card>
+  <Card title="Payouts" icon="payout" href="/en/guides/payouts">
+    Match each transfer with your sales.
+  </Card>
+  <Card title="API errors" icon="warning" href="/en/guides/errors">
+    Know when to fix, when to retry.
+  </Card>
+</CardGroup>
