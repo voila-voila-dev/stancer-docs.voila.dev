@@ -3,3 +3,6 @@ dist
 .wrangler
 .tanstack
 .DS_Store
+
+# Copies of the official Stancer pages: kept on this machine, never published.
+official/pages/

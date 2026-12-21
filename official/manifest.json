@@ -2,101 +2,389 @@
 	"origin": "https://docs.stancer.com",
 	"openapi": "https://docs.stancer.com/api/openapi.json",
 	"pages": {
-		"en/API": "https://docs.stancer.com/en/API.html",
-		"en/api-partner/account": "https://docs.stancer.com/en/api-partner/account.html",
-		"en/api-partner/api": "https://docs.stancer.com/en/api-partner/api.html",
-		"en/api-partner/company-heads": "https://docs.stancer.com/en/api-partner/company-heads.html",
-		"en/api-partner/create-company": "https://docs.stancer.com/en/api-partner/create-company.html",
-		"en/api-partner/FAQ": "https://docs.stancer.com/en/api-partner/FAQ.html",
-		"en/api-partner/get-started": "https://docs.stancer.com/en/api-partner/get-started.html",
-		"en/api-partner/index": "https://docs.stancer.com/en/api-partner/",
-		"en/api-partner/manage-registration": "https://docs.stancer.com/en/api-partner/manage-registration.html",
-		"en/api-partner/payment-terminal": "https://docs.stancer.com/en/api-partner/payment-terminal.html",
-		"en/api-partner/Referential/company-status": "https://docs.stancer.com/en/api-partner/Referential/company-status.html",
-		"en/api-partner/Referential/country": "https://docs.stancer.com/en/api-partner/Referential/country.html",
-		"en/api-partner/Referential/field-of-activity": "https://docs.stancer.com/en/api-partner/Referential/field-of-activity.html",
-		"en/api-partner/Referential/index": "https://docs.stancer.com/en/api-partner/Referential/",
-		"en/api-partner/Referential/legal-form": "https://docs.stancer.com/en/api-partner/Referential/legal-form.html",
-		"en/api-partner/Referential/legal-form-position": "https://docs.stancer.com/en/api-partner/Referential/legal-form-position.html",
-		"en/api-partner/Referential/service": "https://docs.stancer.com/en/api-partner/Referential/service.html",
-		"en/api-partner/sandbox": "https://docs.stancer.com/en/api-partner/sandbox.html",
-		"en/api-partner/upload-documents": "https://docs.stancer.com/en/api-partner/upload-documents.html",
-		"en/CMS/index": "https://docs.stancer.com/en/CMS/",
-		"en/CMS/Magento": "https://docs.stancer.com/en/CMS/Magento.html",
-		"en/CMS/Odoo": "https://docs.stancer.com/en/CMS/Odoo.html",
-		"en/CMS/PrestaShop": "https://docs.stancer.com/en/CMS/PrestaShop.html",
-		"en/CMS/SDK": "https://docs.stancer.com/en/CMS/SDK.html",
-		"en/CMS/Teams": "https://docs.stancer.com/en/CMS/Teams.html",
-		"en/CMS/Ugo": "https://docs.stancer.com/en/CMS/Ugo.html",
-		"en/CMS/WooCommerce": "https://docs.stancer.com/en/CMS/WooCommerce.html",
-		"en/Concepts/Customers": "https://docs.stancer.com/en/Concepts/Customers.html",
-		"en/Concepts/Disputes": "https://docs.stancer.com/en/Concepts/Disputes.html",
-		"en/Concepts/index": "https://docs.stancer.com/en/Concepts/",
-		"en/Concepts/Integrations": "https://docs.stancer.com/en/Concepts/Integrations.html",
-		"en/Concepts/Payments": "https://docs.stancer.com/en/Concepts/Payments.html",
-		"en/Concepts/Payouts": "https://docs.stancer.com/en/Concepts/Payouts.html",
-		"en/Concepts/Refunds": "https://docs.stancer.com/en/Concepts/Refunds.html",
-		"en/Concepts/Rejects": "https://docs.stancer.com/en/Concepts/Rejects.html",
-		"en/Concepts/Terminals": "https://docs.stancer.com/en/Concepts/Terminals.html",
-		"en/Export": "https://docs.stancer.com/en/Export.html",
-		"en/FAQ": "https://docs.stancer.com/en/FAQ.html",
-		"en/GetStarted": "https://docs.stancer.com/en/GetStarted.html",
-		"en/Glossary": "https://docs.stancer.com/en/Glossary.html",
-		"en/index": "https://docs.stancer.com/en/",
-		"en/Introduction": "https://docs.stancer.com/en/Introduction.html",
-		"en/Invoicing": "https://docs.stancer.com/en/Invoicing.html",
-		"en/Security": "https://docs.stancer.com/en/Security.html",
-		"en/Subscribe": "https://docs.stancer.com/en/Subscribe.html",
-		"en/Support": "https://docs.stancer.com/en/Support.html",
-		"en/Termination": "https://docs.stancer.com/en/Termination.html",
-		"en/Tutorials": "https://docs.stancer.com/en/Tutorials.html",
-		"fr/API": "https://docs.stancer.com/fr/API.html",
-		"fr/api-partner/account": "https://docs.stancer.com/fr/api-partner/account.html",
-		"fr/api-partner/api": "https://docs.stancer.com/fr/api-partner/api.html",
-		"fr/api-partner/company-heads": "https://docs.stancer.com/fr/api-partner/company-heads.html",
-		"fr/api-partner/create-company": "https://docs.stancer.com/fr/api-partner/create-company.html",
-		"fr/api-partner/FAQ": "https://docs.stancer.com/fr/api-partner/FAQ.html",
-		"fr/api-partner/get-started": "https://docs.stancer.com/fr/api-partner/get-started.html",
-		"fr/api-partner/index": "https://docs.stancer.com/fr/api-partner/",
-		"fr/api-partner/manage-registration": "https://docs.stancer.com/fr/api-partner/manage-registration.html",
-		"fr/api-partner/payment-terminal": "https://docs.stancer.com/fr/api-partner/payment-terminal.html",
-		"fr/api-partner/Referential/company-status": "https://docs.stancer.com/fr/api-partner/Referential/company-status.html",
-		"fr/api-partner/Referential/country": "https://docs.stancer.com/fr/api-partner/Referential/country.html",
-		"fr/api-partner/Referential/field-of-activity": "https://docs.stancer.com/fr/api-partner/Referential/field-of-activity.html",
-		"fr/api-partner/Referential/index": "https://docs.stancer.com/fr/api-partner/Referential/",
-		"fr/api-partner/Referential/legal-form": "https://docs.stancer.com/fr/api-partner/Referential/legal-form.html",
-		"fr/api-partner/Referential/legal-form-position": "https://docs.stancer.com/fr/api-partner/Referential/legal-form-position.html",
-		"fr/api-partner/Referential/service": "https://docs.stancer.com/fr/api-partner/Referential/service.html",
-		"fr/api-partner/sandbox": "https://docs.stancer.com/fr/api-partner/sandbox.html",
-		"fr/api-partner/upload-documents": "https://docs.stancer.com/fr/api-partner/upload-documents.html",
-		"fr/CMS/index": "https://docs.stancer.com/fr/CMS/",
-		"fr/CMS/Magento": "https://docs.stancer.com/fr/CMS/Magento.html",
-		"fr/CMS/Odoo": "https://docs.stancer.com/fr/CMS/Odoo.html",
-		"fr/CMS/PrestaShop": "https://docs.stancer.com/fr/CMS/PrestaShop.html",
-		"fr/CMS/SDK": "https://docs.stancer.com/fr/CMS/SDK.html",
-		"fr/CMS/Teams": "https://docs.stancer.com/fr/CMS/Teams.html",
-		"fr/CMS/Ugo": "https://docs.stancer.com/fr/CMS/Ugo.html",
-		"fr/CMS/WooCommerce": "https://docs.stancer.com/fr/CMS/WooCommerce.html",
-		"fr/Concepts/Customers": "https://docs.stancer.com/fr/Concepts/Customers.html",
-		"fr/Concepts/Disputes": "https://docs.stancer.com/fr/Concepts/Disputes.html",
-		"fr/Concepts/index": "https://docs.stancer.com/fr/Concepts/",
-		"fr/Concepts/Integrations": "https://docs.stancer.com/fr/Concepts/Integrations.html",
-		"fr/Concepts/Payments": "https://docs.stancer.com/fr/Concepts/Payments.html",
-		"fr/Concepts/Payouts": "https://docs.stancer.com/fr/Concepts/Payouts.html",
-		"fr/Concepts/Refunds": "https://docs.stancer.com/fr/Concepts/Refunds.html",
-		"fr/Concepts/Rejects": "https://docs.stancer.com/fr/Concepts/Rejects.html",
-		"fr/Concepts/Terminals": "https://docs.stancer.com/fr/Concepts/Terminals.html",
-		"fr/Export": "https://docs.stancer.com/fr/Export.html",
-		"fr/FAQ": "https://docs.stancer.com/fr/FAQ.html",
-		"fr/GetStarted": "https://docs.stancer.com/fr/GetStarted.html",
-		"fr/Glossary": "https://docs.stancer.com/fr/Glossary.html",
-		"fr/index": "https://docs.stancer.com/fr/",
-		"fr/Introduction": "https://docs.stancer.com/fr/Introduction.html",
-		"fr/Invoicing": "https://docs.stancer.com/fr/Invoicing.html",
-		"fr/Security": "https://docs.stancer.com/fr/Security.html",
-		"fr/Subscribe": "https://docs.stancer.com/fr/Subscribe.html",
-		"fr/Support": "https://docs.stancer.com/fr/Support.html",
-		"fr/Termination": "https://docs.stancer.com/fr/Termination.html",
-		"fr/Tutorials": "https://docs.stancer.com/fr/Tutorials.html"
+		"en/API": {
+			"url": "https://docs.stancer.com/en/API.html",
+			"sha256": "d2e4570561feaf03e2610daebfca3a828c9db7f090f039c67dfdd266987cbc45"
+		},
+		"en/api-partner/account": {
+			"url": "https://docs.stancer.com/en/api-partner/account.html",
+			"sha256": "8b12a88935b47a05c731791b9e64639e31d6141e62bc798903d84d0fcc225076"
+		},
+		"en/api-partner/api": {
+			"url": "https://docs.stancer.com/en/api-partner/api.html",
+			"sha256": "f652f0e0f2df0769c3fbb0ddf2066f3735455f6dd42282ccc3baf453141c1c1f"
+		},
+		"en/api-partner/company-heads": {
+			"url": "https://docs.stancer.com/en/api-partner/company-heads.html",
+			"sha256": "934fcab7ddfd8d1508b2f6feb7cb81678e377d6bdaedcbfa0061678bd33ef8a1"
+		},
+		"en/api-partner/create-company": {
+			"url": "https://docs.stancer.com/en/api-partner/create-company.html",
+			"sha256": "00a5f0d73fb3f0f7113b329781389c40ccc9dd9681f9ae9eb49cfa8d4b146ac2"
+		},
+		"en/api-partner/FAQ": {
+			"url": "https://docs.stancer.com/en/api-partner/FAQ.html",
+			"sha256": "78e07c0549e23684c43e0a3bcc5060203909530875fb39473079ee0c8fca7c32"
+		},
+		"en/api-partner/get-started": {
+			"url": "https://docs.stancer.com/en/api-partner/get-started.html",
+			"sha256": "516fceefaac6d5701005aecb1353ac282de2452bd98a8a8bd912885f38fd4324"
+		},
+		"en/api-partner/index": {
+			"url": "https://docs.stancer.com/en/api-partner/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"en/api-partner/manage-registration": {
+			"url": "https://docs.stancer.com/en/api-partner/manage-registration.html",
+			"sha256": "dd0bbbce94dfe4393946daab42305a27cc24a102576fdd8afd592ed87891f119"
+		},
+		"en/api-partner/payment-terminal": {
+			"url": "https://docs.stancer.com/en/api-partner/payment-terminal.html",
+			"sha256": "4fae94dac196d4595fcb6fa10128b6b79fe785c3a622cb44f822fc853a1efe0b"
+		},
+		"en/api-partner/Referential/company-status": {
+			"url": "https://docs.stancer.com/en/api-partner/Referential/company-status.html",
+			"sha256": "7f8ca6b34e87149433c64f215f4dd0e98876d374a37da06e5532ada064054ec1"
+		},
+		"en/api-partner/Referential/country": {
+			"url": "https://docs.stancer.com/en/api-partner/Referential/country.html",
+			"sha256": "9adc5e2c0ce0378856827c225426aa04ed0a7d8a8b91c3c1896735b0de6785f2"
+		},
+		"en/api-partner/Referential/field-of-activity": {
+			"url": "https://docs.stancer.com/en/api-partner/Referential/field-of-activity.html",
+			"sha256": "1295a6a4be1f777696c6dcb1a26a631e398216d1273deb9cc2d553278e7e5733"
+		},
+		"en/api-partner/Referential/index": {
+			"url": "https://docs.stancer.com/en/api-partner/Referential/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"en/api-partner/Referential/legal-form": {
+			"url": "https://docs.stancer.com/en/api-partner/Referential/legal-form.html",
+			"sha256": "892f0bab6de55e9b7d7b77de70efaacbe6235c0f03d901d0516793198cccf5a0"
+		},
+		"en/api-partner/Referential/legal-form-position": {
+			"url": "https://docs.stancer.com/en/api-partner/Referential/legal-form-position.html",
+			"sha256": "29d46935bda0a5619e770e9e8aa3c36261cb4662027ca6f18e816c9fbc88e481"
+		},
+		"en/api-partner/Referential/service": {
+			"url": "https://docs.stancer.com/en/api-partner/Referential/service.html",
+			"sha256": "deeb14d35f5a4ec5f1903d94d87952095e45389b05eb7e68a739c929790e5a35"
+		},
+		"en/api-partner/sandbox": {
+			"url": "https://docs.stancer.com/en/api-partner/sandbox.html",
+			"sha256": "6edb774f56d5daab466645033165ae628694e957780c730ff71ef7ac3367e16e"
+		},
+		"en/api-partner/upload-documents": {
+			"url": "https://docs.stancer.com/en/api-partner/upload-documents.html",
+			"sha256": "f5acbfe5ac239ec54cf49c855d5588d431ac67bfaccb73b653c59dd85de6ff04"
+		},
+		"en/CMS/index": {
+			"url": "https://docs.stancer.com/en/CMS/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"en/CMS/Magento": {
+			"url": "https://docs.stancer.com/en/CMS/Magento.html",
+			"sha256": "b84bbbad022f36199d2f9dbb1a84e3805d220742b1918374906c566d70cc2e6c"
+		},
+		"en/CMS/Odoo": {
+			"url": "https://docs.stancer.com/en/CMS/Odoo.html",
+			"sha256": "b176cfc16305004bdff5e8b95eef62842a6d286c0a36eef5b91c20adc6b7045b"
+		},
+		"en/CMS/PrestaShop": {
+			"url": "https://docs.stancer.com/en/CMS/PrestaShop.html",
+			"sha256": "73ba5048cac34c83ee962794c7dcdd2a67e2d65fd1aad2b0c8e77421664ee0d8"
+		},
+		"en/CMS/SDK": {
+			"url": "https://docs.stancer.com/en/CMS/SDK.html",
+			"sha256": "4876b22fde51ec7c74c9771ba44f138cff0953cc59a3abf246a53a37349f351e"
+		},
+		"en/CMS/Teams": {
+			"url": "https://docs.stancer.com/en/CMS/Teams.html",
+			"sha256": "76e81c723cdf661e545c0972ad0b49ab38b7bef893c678d2266e826db768d22c"
+		},
+		"en/CMS/Ugo": {
+			"url": "https://docs.stancer.com/en/CMS/Ugo.html",
+			"sha256": "c32a7d42b872dcce601fbb7a066e53ed9f90af251bddf0f7f4384d7df83a1b68"
+		},
+		"en/CMS/WooCommerce": {
+			"url": "https://docs.stancer.com/en/CMS/WooCommerce.html",
+			"sha256": "537b0d7c58b4c3f14be7907dd0c7fe917cf5234dec4efddf0c523b82e1a56d9e"
+		},
+		"en/Concepts/Customers": {
+			"url": "https://docs.stancer.com/en/Concepts/Customers.html",
+			"sha256": "63c91c4fc19490a393079d0c1c387e30907868684a657ba626d7b9b1bb84fe8d"
+		},
+		"en/Concepts/Disputes": {
+			"url": "https://docs.stancer.com/en/Concepts/Disputes.html",
+			"sha256": "6cffb3ab95f2282b522a1a48432bb6036865ee143198fbcc7b362875c3ccffee"
+		},
+		"en/Concepts/index": {
+			"url": "https://docs.stancer.com/en/Concepts/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"en/Concepts/Integrations": {
+			"url": "https://docs.stancer.com/en/Concepts/Integrations.html",
+			"sha256": "b4cec85c4221ab42581609198078fe2fe58dadd8ca9adbad1ef4f8667a46f2e5"
+		},
+		"en/Concepts/Payments": {
+			"url": "https://docs.stancer.com/en/Concepts/Payments.html",
+			"sha256": "d6f8fb8544378c506cfc9cb3f7af9bd037b503e3fd8c059d8b11472a61f34ff7"
+		},
+		"en/Concepts/Payouts": {
+			"url": "https://docs.stancer.com/en/Concepts/Payouts.html",
+			"sha256": "cf6b3901468007319dfa344680bfc2abb8a2282bd40a50fe1d26d7814a17550c"
+		},
+		"en/Concepts/Refunds": {
+			"url": "https://docs.stancer.com/en/Concepts/Refunds.html",
+			"sha256": "61d098af49336ff5e78d04e34ff7056121bdb3ce6314bacc73406bf33b324f5f"
+		},
+		"en/Concepts/Rejects": {
+			"url": "https://docs.stancer.com/en/Concepts/Rejects.html",
+			"sha256": "da1440d1febefcd48ac644c805edf90c2ec73e0af947cd1293a55ccca94ab57f"
+		},
+		"en/Concepts/Terminals": {
+			"url": "https://docs.stancer.com/en/Concepts/Terminals.html",
+			"sha256": "e1b6caa70b4105c1f0ba44f09d47be61e41edf8a3b09db07e6265384377db7aa"
+		},
+		"en/Export": {
+			"url": "https://docs.stancer.com/en/Export.html",
+			"sha256": "675d68b7455e4f9b7028459d40619a743fd544f8946ff32f68b491b84c0c786e"
+		},
+		"en/FAQ": {
+			"url": "https://docs.stancer.com/en/FAQ.html",
+			"sha256": "7436f5f8358d07b211860810ceb432ec96ef73010e63b4bd615f6b1eb5fb5c59"
+		},
+		"en/GetStarted": {
+			"url": "https://docs.stancer.com/en/GetStarted.html",
+			"sha256": "4e43656b5adffdf772501fd8e64ebf741af503d469f3cb9476b83c91c032c705"
+		},
+		"en/Glossary": {
+			"url": "https://docs.stancer.com/en/Glossary.html",
+			"sha256": "da5090004b42635ddbdf432242acbb7ad3928477db17828f54be25382b6da1c9"
+		},
+		"en/index": {
+			"url": "https://docs.stancer.com/en/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"en/Introduction": {
+			"url": "https://docs.stancer.com/en/Introduction.html",
+			"sha256": "8886eb956bd7c9b99e767e1e378c4e335a2d6025461ed478d6d6cfe7d9d132aa"
+		},
+		"en/Invoicing": {
+			"url": "https://docs.stancer.com/en/Invoicing.html",
+			"sha256": "165549518bfd00f39eb07c281dc4cc2ea499e5ed6ba8cbd9396881b0f2d8e5cb"
+		},
+		"en/Security": {
+			"url": "https://docs.stancer.com/en/Security.html",
+			"sha256": "1439dfde592718897908faca3993ac52ec6b71253ae14b88aaa9acd74548f938"
+		},
+		"en/Subscribe": {
+			"url": "https://docs.stancer.com/en/Subscribe.html",
+			"sha256": "fcddac6954ec4160ec03514faa3c05fd6768a02f9c2c9d641cc02c14bc3ad45f"
+		},
+		"en/Support": {
+			"url": "https://docs.stancer.com/en/Support.html",
+			"sha256": "d1deb4b1681eb78939443561e017ec30d94c5c6c3154e1b0368bf484049255a6"
+		},
+		"en/Termination": {
+			"url": "https://docs.stancer.com/en/Termination.html",
+			"sha256": "84f338aac24119125dd71491e642d1fd34acce4a8ea0f211bbc8b1b2352c2ba1"
+		},
+		"en/Tutorials": {
+			"url": "https://docs.stancer.com/en/Tutorials.html",
+			"sha256": "fcc06294402b105cc53c257c8a2ddac04e62d41e6d5b9706f24aa104d89f7a69"
+		},
+		"fr/API": {
+			"url": "https://docs.stancer.com/fr/API.html",
+			"sha256": "40d5b770836086f499f5585709e98171cf5da030188601504bae37f06124be69"
+		},
+		"fr/api-partner/account": {
+			"url": "https://docs.stancer.com/fr/api-partner/account.html",
+			"sha256": "42b55af4534159eff03eb053de527f4963a623661c4b400e46a0c7724ca2d903"
+		},
+		"fr/api-partner/api": {
+			"url": "https://docs.stancer.com/fr/api-partner/api.html",
+			"sha256": "045edd4b37b7c92bc1ebd0161e74a5c710f96104a11dc0cf91c03c13e986c695"
+		},
+		"fr/api-partner/company-heads": {
+			"url": "https://docs.stancer.com/fr/api-partner/company-heads.html",
+			"sha256": "d91dfbde2cb656f57046edfb46aa26df6282f516c0338f6fd050138ed51c12c9"
+		},
+		"fr/api-partner/create-company": {
+			"url": "https://docs.stancer.com/fr/api-partner/create-company.html",
+			"sha256": "d044529b8c4d62d7c4ee85287af1b1d51bcc7c235e05cd7700278e67e7368440"
+		},
+		"fr/api-partner/FAQ": {
+			"url": "https://docs.stancer.com/fr/api-partner/FAQ.html",
+			"sha256": "b41c8ca34c0c62cc648ea37f99f0862323ef73f156e99b372083f18c960f2e3e"
+		},
+		"fr/api-partner/get-started": {
+			"url": "https://docs.stancer.com/fr/api-partner/get-started.html",
+			"sha256": "3ba34d6daf50c6183ba30c870e7750ee2052546f8bda737f0ea523960b18139d"
+		},
+		"fr/api-partner/index": {
+			"url": "https://docs.stancer.com/fr/api-partner/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"fr/api-partner/manage-registration": {
+			"url": "https://docs.stancer.com/fr/api-partner/manage-registration.html",
+			"sha256": "a694746bff2d20eeb130b67722e8233a4df177da7a91190f2b54f3d3a9273b6f"
+		},
+		"fr/api-partner/payment-terminal": {
+			"url": "https://docs.stancer.com/fr/api-partner/payment-terminal.html",
+			"sha256": "224322d65c23f765c8063f8f69f92acdaa8c1572ce45278de899c4d674c1ece8"
+		},
+		"fr/api-partner/Referential/company-status": {
+			"url": "https://docs.stancer.com/fr/api-partner/Referential/company-status.html",
+			"sha256": "8b83ef4d41031627a16463a8eec65bdb26bd79f841855a1c44ba4824738cb101"
+		},
+		"fr/api-partner/Referential/country": {
+			"url": "https://docs.stancer.com/fr/api-partner/Referential/country.html",
+			"sha256": "ec0b89ef755c561d3ae85cfea52149b829f020e272aaac1268cd39472c645274"
+		},
+		"fr/api-partner/Referential/field-of-activity": {
+			"url": "https://docs.stancer.com/fr/api-partner/Referential/field-of-activity.html",
+			"sha256": "5508c9656b27391fe4458b6e5d931fa1defc0f54018ab548f410bd746a386bd1"
+		},
+		"fr/api-partner/Referential/index": {
+			"url": "https://docs.stancer.com/fr/api-partner/Referential/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"fr/api-partner/Referential/legal-form": {
+			"url": "https://docs.stancer.com/fr/api-partner/Referential/legal-form.html",
+			"sha256": "74d3537ac09c93aa6ac83b442534d4257236499d29cee8f794aa73cea91ec5ee"
+		},
+		"fr/api-partner/Referential/legal-form-position": {
+			"url": "https://docs.stancer.com/fr/api-partner/Referential/legal-form-position.html",
+			"sha256": "8236e05f7d2aaf81d318e6bb5ee0bdb8fae8ddbc27553d89f1e6e7cbf493e401"
+		},
+		"fr/api-partner/Referential/service": {
+			"url": "https://docs.stancer.com/fr/api-partner/Referential/service.html",
+			"sha256": "161a6db690550362006d7cbecfa0631da534c282f0456249421f2390dbb2d939"
+		},
+		"fr/api-partner/sandbox": {
+			"url": "https://docs.stancer.com/fr/api-partner/sandbox.html",
+			"sha256": "7bf697dc9f822ba0f9ec3bbc89a1218daee359588392373d826d5b9dafa646f6"
+		},
+		"fr/api-partner/upload-documents": {
+			"url": "https://docs.stancer.com/fr/api-partner/upload-documents.html",
+			"sha256": "9bb186d98e84b9dd6fd54d846e1a0f0e0946db975cba38a22380ce352c70b1f4"
+		},
+		"fr/CMS/index": {
+			"url": "https://docs.stancer.com/fr/CMS/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"fr/CMS/Magento": {
+			"url": "https://docs.stancer.com/fr/CMS/Magento.html",
+			"sha256": "afa82d29fbce40cfff99553ca019ed1f0837418da4f001078613b7fb81dd4ab2"
+		},
+		"fr/CMS/Odoo": {
+			"url": "https://docs.stancer.com/fr/CMS/Odoo.html",
+			"sha256": "6de7258fbbe14fa3d46c8c3e3fe7c7d4c466ee92acef5539a87082e4308fd1ec"
+		},
+		"fr/CMS/PrestaShop": {
+			"url": "https://docs.stancer.com/fr/CMS/PrestaShop.html",
+			"sha256": "6c8d0a2011ce1b4d5804095b1b714e77e17c2b44bdfb99ebfa1a1bfabfc078f7"
+		},
+		"fr/CMS/SDK": {
+			"url": "https://docs.stancer.com/fr/CMS/SDK.html",
+			"sha256": "5bab7f0dd68553c1bf8aab5ba7d64247c398ecc55b813ba9ae28b25b9d2c5e19"
+		},
+		"fr/CMS/Teams": {
+			"url": "https://docs.stancer.com/fr/CMS/Teams.html",
+			"sha256": "f844242f18b1a4cfc5538e668e29b1e8ffdfe9068191672f7f039bc1d9b49559"
+		},
+		"fr/CMS/Ugo": {
+			"url": "https://docs.stancer.com/fr/CMS/Ugo.html",
+			"sha256": "cfd45a0c9a05216df777e943f8bd48e71a23a42c5cf0199203664fab7887fa68"
+		},
+		"fr/CMS/WooCommerce": {
+			"url": "https://docs.stancer.com/fr/CMS/WooCommerce.html",
+			"sha256": "fec1b07dc7c82bec5779cd4bcb8782043227b6f6078ad0ab1a73ce2d57588b63"
+		},
+		"fr/Concepts/Customers": {
+			"url": "https://docs.stancer.com/fr/Concepts/Customers.html",
+			"sha256": "59c5246b4b22dfbf1d0f750ea30d2487b1e4854c5a84fa500a8199944e7f19b9"
+		},
+		"fr/Concepts/Disputes": {
+			"url": "https://docs.stancer.com/fr/Concepts/Disputes.html",
+			"sha256": "958d5ae369ccdc157e30fe988926ab71c6f7497933c338e25b8f6a2e3709ba3c"
+		},
+		"fr/Concepts/index": {
+			"url": "https://docs.stancer.com/fr/Concepts/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"fr/Concepts/Integrations": {
+			"url": "https://docs.stancer.com/fr/Concepts/Integrations.html",
+			"sha256": "4b85348323d68138ace975d75f4c3d7514080c4ae3e813ef2e931c579c45f92f"
+		},
+		"fr/Concepts/Payments": {
+			"url": "https://docs.stancer.com/fr/Concepts/Payments.html",
+			"sha256": "6289ceedad84b4d1b484f88ac6854335312c468e551306797aa116796bf70581"
+		},
+		"fr/Concepts/Payouts": {
+			"url": "https://docs.stancer.com/fr/Concepts/Payouts.html",
+			"sha256": "c87018825b072e9000125516b34936a8cad100dba8fa5f090fb1f1fe0f4ac14a"
+		},
+		"fr/Concepts/Refunds": {
+			"url": "https://docs.stancer.com/fr/Concepts/Refunds.html",
+			"sha256": "cc8856abe102915f533b2711b190283f15b35e7981774df9c2639ee3e58af368"
+		},
+		"fr/Concepts/Rejects": {
+			"url": "https://docs.stancer.com/fr/Concepts/Rejects.html",
+			"sha256": "8a1a52e3676bba91d130409d28b8b3195a903f3d0ea162917d345cbf13023fab"
+		},
+		"fr/Concepts/Terminals": {
+			"url": "https://docs.stancer.com/fr/Concepts/Terminals.html",
+			"sha256": "6bb7f125ee1d38da3e46eaf5961caeffe6a928b73ddd988ca0cfeabb0c1a017a"
+		},
+		"fr/Export": {
+			"url": "https://docs.stancer.com/fr/Export.html",
+			"sha256": "56c4e6df5b0511c222f8e3d3100b002113f41005afd759ff140916b024d9b57b"
+		},
+		"fr/FAQ": {
+			"url": "https://docs.stancer.com/fr/FAQ.html",
+			"sha256": "8dbd2096639584ab1f469df201a3841fba839eb756a36b9776d19f2a7bb3a6f0"
+		},
+		"fr/GetStarted": {
+			"url": "https://docs.stancer.com/fr/GetStarted.html",
+			"sha256": "8d8c2fdba834aec1d4d4e553f8e2e00afe169d0119273fd1e0346e327f753cef"
+		},
+		"fr/Glossary": {
+			"url": "https://docs.stancer.com/fr/Glossary.html",
+			"sha256": "58eddf804795cb8e8cd5fdb9b6c63a33b6cce2d88e3fbd48670ff32b19fb2065"
+		},
+		"fr/index": {
+			"url": "https://docs.stancer.com/fr/",
+			"sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+		},
+		"fr/Introduction": {
+			"url": "https://docs.stancer.com/fr/Introduction.html",
+			"sha256": "7f6fd25fe948fa2df1e6999a9828068bd7aa18e50d96dce8273817c7f0c4172f"
+		},
+		"fr/Invoicing": {
+			"url": "https://docs.stancer.com/fr/Invoicing.html",
+			"sha256": "9bc9f1840d86f677c7af218533625e9e3693b28c9601b7a1a9c210c0b293c6cf"
+		},
+		"fr/Security": {
+			"url": "https://docs.stancer.com/fr/Security.html",
+			"sha256": "edaa4f1456826687f1eceaa7e6476704f2589c66a9741e9574de7f1600150be1"
+		},
+		"fr/Subscribe": {
+			"url": "https://docs.stancer.com/fr/Subscribe.html",
+			"sha256": "c13697f980bd1e538980769f729a24e39e8498f0325641dceee04c22fdb8b109"
+		},
+		"fr/Support": {
+			"url": "https://docs.stancer.com/fr/Support.html",
+			"sha256": "f372c916c6a29733d2fad1cb660828b2638349c842e13735de262954c6d5d0c6"
+		},
+		"fr/Termination": {
+			"url": "https://docs.stancer.com/fr/Termination.html",
+			"sha256": "2830d1a7f77aad5e52a09e02fb688fa74fe6d8be4400b17bce02088a036bd3aa"
+		},
+		"fr/Tutorials": {
+			"url": "https://docs.stancer.com/fr/Tutorials.html",
+			"sha256": "560cf3123d4ac15da427b1d2f8ba3f0cdd849ec6e0c88a1faeb79199f497d834"
+		}
 	}
 }

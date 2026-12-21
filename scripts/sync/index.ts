@@ -6,8 +6,14 @@
  *
  * The snapshot is the source of truth our pages are written from: a change here is a
  * page of ours to review, never one to regenerate blindly.
+ *
+ * Only `official/openapi.json` and `official/manifest.json` (each page's URL and the
+ * SHA-256 of its Markdown) are committed: the copies of the official pages stay in
+ * the git-ignored `official/pages/`, so this public repository does not republish
+ * Stancer's text. Changes are detected from the hashes; the diff of a changed page
+ * is shown when its previous copy is on this machine.
  */
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
 import {
@@ -35,19 +41,33 @@ const REPORT_FILE = path.join(SNAPSHOT_DIRECTORY, "SYNC-REPORT.md");
 const CONCURRENCY = 6;
 
 interface Snapshot {
+	/** Each page's Markdown, when it is on this machine. */
 	pages: Map<string, string>;
+	/** Each page's SHA-256, always known: the manifest is committed. */
+	hashes: Map<string, string>;
 	sources: Map<string, string>;
 	openapi: Json;
 }
 
+interface ManifestEntry {
+	url: string;
+	sha256: string;
+}
+
+function sha256Of(text: string): string {
+	return new Bun.CryptoHasher("sha256").update(text).digest("hex");
+}
+
 async function readPreviousSnapshot(): Promise<Snapshot> {
 	const pages = new Map<string, string>();
+	const hashes = new Map<string, string>();
 	const sources = new Map<string, string>();
 	const manifest = Bun.file(MANIFEST_FILE);
 	if (await manifest.exists()) {
-		const entries: Record<string, string> = (await manifest.json()).pages;
-		for (const [key, url] of Object.entries(entries)) {
+		const entries: Record<string, ManifestEntry> = (await manifest.json()).pages;
+		for (const [key, { url, sha256 }] of Object.entries(entries)) {
 			sources.set(key, url);
+			hashes.set(key, sha256);
 			const file = Bun.file(path.join(PAGES_DIRECTORY, `${key}.md`));
 			if (await file.exists()) {
 				pages.set(key, await file.text());
@@ -56,7 +76,7 @@ async function readPreviousSnapshot(): Promise<Snapshot> {
 	}
 	const openapiFile = Bun.file(OPENAPI_FILE);
 	const openapi: Json = (await openapiFile.exists()) ? await openapiFile.json() : {};
-	return { pages, sources, openapi };
+	return { pages, hashes, sources, openapi };
 }
 
 async function inBatches<T, R>(
@@ -88,7 +108,8 @@ async function fetchCurrentSnapshot(): Promise<Snapshot> {
 		);
 	}
 	const openapi: Json = JSON.parse(await fetchText(OFFICIAL_OPENAPI_URL));
-	return { pages, sources, openapi };
+	const hashes = new Map([...pages].map(([key, markdown]) => [key, sha256Of(markdown)]));
+	return { pages, hashes, sources, openapi };
 }
 
 async function writeSnapshot(snapshot: Snapshot): Promise<void> {
@@ -102,7 +123,14 @@ async function writeSnapshot(snapshot: Snapshot): Promise<void> {
 	const manifest = {
 		origin: "https://docs.stancer.com",
 		openapi: OFFICIAL_OPENAPI_URL,
-		pages: Object.fromEntries([...snapshot.sources].sort(([a], [b]) => a.localeCompare(b))),
+		pages: Object.fromEntries(
+			[...snapshot.sources]
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([key, url]): [string, ManifestEntry] => [
+					key,
+					{ url, sha256: snapshot.hashes.get(key) ?? "" },
+				]),
+		),
 	};
 	await Bun.write(MANIFEST_FILE, `${JSON.stringify(manifest, null, "\t")}\n`);
 }
@@ -138,21 +166,38 @@ function report(
 	].join("\n");
 }
 
-async function snapshotFiles(): Promise<number> {
-	try {
-		return (await readdir(PAGES_DIRECTORY, { recursive: true })).length;
-	} catch {
-		return 0;
-	}
+
+/** Pages compared by hash; the patch of a changed page when its old copy is here. */
+function comparePageHashes(previous: Snapshot, current: Snapshot): ReadonlyArray<PageChange> {
+	const keys = [...new Set([...previous.hashes.keys(), ...current.hashes.keys()])].sort();
+	return keys.flatMap((key): ReadonlyArray<PageChange> => {
+		const before = previous.hashes.get(key);
+		const after = current.hashes.get(key);
+		if (before === after) {
+			return [];
+		}
+		if (before === undefined) {
+			return [{ path: key, kind: "added" }];
+		}
+		if (after === undefined) {
+			return [{ path: key, kind: "removed" }];
+		}
+		const oldText = previous.pages.get(key);
+		const newText = current.pages.get(key);
+		if (oldText === undefined || newText === undefined) {
+			return [{ path: key, kind: "changed" }];
+		}
+		return comparePages(new Map([[key, oldText]]), new Map([[key, newText]]));
+	});
 }
 
 async function main(): Promise<void> {
 	const checkOnly = process.argv.includes("--check");
-	const hadSnapshot = (await snapshotFiles()) > 0;
+	const hadSnapshot = await Bun.file(MANIFEST_FILE).exists();
 	const previous = await readPreviousSnapshot();
 	const current = await fetchCurrentSnapshot();
 
-	const pages = comparePages(previous.pages, current.pages);
+	const pages = comparePageHashes(previous, current);
 	const operations = comparePages(
 		operationsOf(previous.openapi),
 		operationsOf(current.openapi),
