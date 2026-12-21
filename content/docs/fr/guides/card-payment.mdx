@@ -1,0 +1,127 @@
+---
+title: Paiement par carte avec la page hébergée
+sidebarTitle: Paiement par carte
+description: Créer un payment intent, rattacher un client, puis envoyer le payeur sur la page de paiement Stancer par redirection ou dans une iframe.
+sources:
+  - label: API, avec la page de paiement de Stancer
+    href: https://docs.stancer.com/fr/API.html#avec-la-page-de-paiement-de-stancer
+  - label: Mise en place des services, méthodes d'intégration
+    href: https://docs.stancer.com/fr/GetStarted.html
+  - label: Paiements, moyens de paiement
+    href: https://docs.stancer.com/fr/Concepts/Payments.html
+lastVerified: 2026-12-21
+---
+
+La page de paiement hébergée est la voie la plus courte : Stancer affiche le formulaire de carte, gère le 3-D Secure et la sécurité des données. Vous n'avez jamais le numéro de carte entre les mains.
+
+## Choisir son intégration
+
+| Mode | Délai d'intégration | Personnalisation | Compétences |
+| --- | --- | --- | --- |
+| Paylink | Aucun | Faible | Aucune |
+| Module CMS | Faible (moins d'un jour) | Faible | Aucune |
+| Redirection | Faible (moins d'un jour) | Faible | Modérées |
+| Iframe | Selon vos connaissances | Élevée | Avancées |
+| Full API | Selon vos connaissances | Élevée | Avancées |
+
+Ce guide couvre la **redirection** et l'**iframe**, qui reposent sur la même page. En Full API, c'est vous qui transmettez les données de carte : la doc officielle précise qu'une certification PCI DSS est alors exigée au-delà d'un certain volume.
+
+## 1. Créer le client (facultatif)
+
+Rattacher le paiement à un client permet de le retrouver dans l'Espace Client.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/customers/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Foo Bar", "email": "foo.bar@example.org"}'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/customers/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ name: "Foo Bar", email: "foo.bar@example.org" }),
+});
+const customer = await response.json(); // { id: "cust_xxx", … }
+```
+
+</CodeGroup>
+
+## 2. Créer le payment intent
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 100,
+    "currency": "eur",
+    "customer": "cust_xxx",
+    "description": "Test payment",
+    "methods_allowed": ["card"]
+  }'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    amount: 100,
+    currency: "eur",
+    customer: "cust_xxx",
+    description: "Test payment",
+    methods_allowed: ["card"],
+  }),
+});
+const paymentIntent = await response.json(); // { id: "pi_xxx", url: "https://payment.stancer.com/…", … }
+```
+
+</CodeGroup>
+
+Les champs utiles à la création, d'après la spécification :
+
+| Champ | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `amount` | entier, **obligatoire** | | Montant |
+| `currency` | `eur`, `aud`, `cad`, `chf`, `dkk`, `gbp`, `nok`, `pln`, `sek`, `usd` | `eur` | Devise |
+| `customer` | chaîne | | Identifiant `cust_xxx` |
+| `methods_allowed` | tableau | `["card", "sepa"]` | Moyens proposés sur la page |
+| `capture` | booléen | `true` | `false` pour autoriser sans débiter ([guide capture](/guides/capture)) |
+| `threeds` | `required` ou `none` | `required` | Voir [3-D Secure](/guides/3d-secure) |
+| `order_id`, `unique_id`, `description` | chaîne | | Vos références |
+| `return_url` | chaîne | | Voir l'encart plus bas |
+
+Le schéma complet est dans la [référence API](/api/).
+
+## 3. Envoyer le payeur sur la page
+
+L'URL de la page se trouve dans le champ `url` de la réponse.
+
+- **Redirection** : redirigez le navigateur du payeur vers `url`.
+- **Iframe** : chargez `url` dans une iframe de votre page. Après le 3-D Secure et l'autorisation, la page prévient votre page parente par un `postMessage`.
+
+<Undocumented>
+- **L'adresse de la page** : le texte officiel annonce `https://payment.stancer.com/pi_xxx`, mais son propre exemple renvoie `https://payment.stancer.com/payment_intents/pi_xxx`. Lisez toujours le champ `url` au lieu de construire l'adresse vous-même.
+- **Le `postMessage` de l'iframe** : son contenu et son format ne sont pas décrits.
+- **`return_url`** : le champ existe dans la spécification, mais aucune page n'explique quand ni avec quels paramètres le payeur y est renvoyé.
+</Undocumented>
+
+## 4. Confirmer le paiement côté serveur
+
+Ne vous fiez pas au retour du navigateur : le payeur peut fermer l'onglet. Vérifiez le statut côté serveur avec `GET /v2/payment_intents/{id}`, ou mieux, écoutez les [webhooks](/guides/webhooks).
+
+<Warning>
+Un paiement `authorized` n'est pas encore débité. Si vous avez créé l'intent avec `capture: false`, ou si le parcours a été interrompu après l'autorisation, il faut le [capturer](/guides/capture).
+</Warning>

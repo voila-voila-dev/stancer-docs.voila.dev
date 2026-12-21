@@ -1,0 +1,58 @@
+/* The site's look: the generator's docs chrome on the achromatic @voila.dev/ui
+ * theme, in the system's own fonts (nothing to download, nothing to shift). */
+@import "tailwindcss";
+@import "@voila.dev/ui/styles/tokens/colors.css";
+@import "@voila.dev/ui/styles/tokens/typography.css";
+@import "@voila.dev/ui/styles/tokens/animations.css";
+@import "@voila.dev/ui/styles/themes/default.css";
+@import "@voila.dev/ui-platform/styles/docs.css";
+@import "@voila.dev/ui-platform/styles/sources.css";
+@import "@voila.dev/ui/styles/sources.css";
+
+@source "../";
+
+@theme {
+	--font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--font-heading: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+	body {
+		background-color: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+	}
+}
+
+/* The "unofficial documentation" banner sits above the generator's fixed
+ * header: everything the frame pins under the header moves down by its height.
+ * Two lines on a phone, one from sm up. */
+:root {
+	--unofficial-banner: 2.5rem;
+	--docs-top: calc(6.25rem + var(--unofficial-banner));
+}
+
+@media (width >= 40rem) {
+	:root {
+		--unofficial-banner: 1.75rem;
+	}
+}
+
+@media (width >= 64rem) {
+	:root {
+		--docs-top: calc(3.5rem + var(--unofficial-banner));
+	}
+}
+
+.unofficial-banner {
+	height: var(--unofficial-banner);
+}
+
+.docs-frame > header.fixed {
+	top: var(--unofficial-banner);
+}
+
+.docs-frame > aside.fixed {
+	top: calc(3.5rem + var(--unofficial-banner));
+}

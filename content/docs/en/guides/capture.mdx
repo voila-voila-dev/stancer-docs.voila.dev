@@ -1,0 +1,78 @@
+---
+title: Authorize first, capture later
+sidebarTitle: Capture
+description: Create an authorized payment without charging it, capture it through the API or the User Area, and follow the statuses up to captured.
+sources:
+  - label: API, capturing payments
+    href: https://docs.stancer.com/en/API.html#capturing-payments
+  - label: API, payment status
+    href: https://docs.stancer.com/en/API.html#payment-status
+lastVerified: 2026-12-21
+---
+
+By default (`capture: true`), an authorized payment is captured automatically. With `capture: false`, the bank holds the funds and you decide when to charge, for example when the order is ready to ship.
+
+## When a payment stays `authorized`
+
+- The payment intent was created with `capture: false`.
+- The flow was interrupted although the payer had completed 3-D Secure.
+
+In both cases you must capture by hand, otherwise the authorization **expires after 7 days**.
+
+## Capture through the API
+
+For payment intents created with `capture: false`.
+
+<CodeGroup>
+
+```bash title="curl"
+curl -X POST https://api.stancer.com/v2/payment_intents/pi_xxx/capture \
+  -u stest_xxx:
+```
+
+```ts title="TypeScript"
+const response = await fetch(
+  "https://api.stancer.com/v2/payment_intents/pi_xxx/capture",
+  {
+    method: "POST",
+    headers: { Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}` },
+  },
+);
+```
+
+</CodeGroup>
+
+Add an `Idempotency-Key` header: a capture retried after a network drop must not go out twice ([Idempotency](/en/guides/idempotency)).
+
+The payment then goes through:
+
+```text
+authorized → to_capture → capture_sent → captured
+```
+
+`captured` confirms the amount was credited to your account.
+
+## Capture from the User Area
+
+For online payments (Paylink, API, SDK, CMS): open the payment details and click **Capture**.
+
+## Payment statuses
+
+| Status | Meaning |
+| --- | --- |
+| `authorized` | The bank authorized the payment, it is only processed after a capture request |
+| `to_capture` | Authorized, the money will be processed within the day |
+| `capture_sent` | Capture in progress: the payment can no longer be cancelled, refunds must wait for the capture to end |
+| `captured` | The amount has been credited to your account |
+| `disputed` | The payer disputed the payment after its capture |
+| `expired` | The authorization was not captured and expired after 7 days |
+| `failed` | Failed, see the `response` field |
+| `refused` | The payment was refused |
+
+<Undocumented>
+The statuses above belong to the `payment` object. The `payment_intent` object has its own list in the specification (`require_payment_method`, `require_authentication`, `require_authorization`, `authorized`, `processing`, `captured`, `canceled`, `unpaid`), which the guides do not describe. Yet the official 3-D Secure guide says the *payment intent* moves to `to_capture`, a value missing from its list. How the two objects map is not documented.
+
+The guide also writes the route in the singular (`/payment_intent/<pi_id>/capture`); the specification uses `/v2/payment_intents/{id}/capture`, which this guide follows.
+</Undocumented>
+
+The specification also has `POST /v2/payments/{id}/capture` and `POST /v2/checkout/{id}/capture`. When to use one rather than another is not explained: the official guides only speak of `payment_intents`.

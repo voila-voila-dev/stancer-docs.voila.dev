@@ -1,0 +1,92 @@
+---
+title: Cartes et IBAN de test
+sidebarTitle: Données de test
+description: Les numéros de carte et les IBAN qui simulent chaque réponse de l'API en environnement de test, contestations et captures comprises.
+sources:
+  - label: API, données de test
+    href: https://docs.stancer.com/fr/API.html#donnees-de-test
+lastVerified: 2026-12-21
+---
+
+Avec une clé `stest_`, ces cartes et IBAN déclenchent chacun une réponse précise de l'API : acceptation, refus, capture automatique, contestation.
+
+<Warning>
+Ces données servent **uniquement en test**. Les utiliser dans un flux live peut provoquer des comportements inattendus et compromettre votre intégration.
+</Warning>
+
+## Cartes de test
+
+<Undocumented>
+La date d'expiration et le CVC à saisir avec ces cartes ne sont pas précisés.
+</Undocumented>
+
+| Numéro | Marque | Pays | 3DS | Code retour | Libellé | Status | Utilisation |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4000000400000008 | Visa | AT 🇦🇹 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000000560000004 | Visa | BE 🇧🇪 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000002080000001 | Visa | DK 🇩🇰 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000002460000001 | Visa | FI 🇫🇮 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000002500000003 | CB | FR 🇫🇷 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000002760000016 | Visa | DE 🇩🇪 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000003720000005 | Visa | IE 🇮🇪 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000003800000008 | Visa | IT 🇮🇹 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000004420000006 | Visa | LU 🇱🇺 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000005280000002 | Visa | NL 🇳🇱 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000005780000007 | Visa | NO 🇳🇴 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000006200000007 | Visa | PT 🇵🇹 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000006430000009 | Visa | RU 🇷🇺 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000007240000007 | Visa | ES 🇪🇸 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000007520000008 | Visa | SE 🇸🇪 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000007560000009 | Visa | CH 🇨🇭 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000008260000000 | Visa | GB 🇬🇧 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4242424242424242 | Visa | US 🇺🇸 | Not required | 00 | OK | Accepted | Page de paiement |
+| 4444333322221111 | Visa | US 🇺🇸 | Not required | 00 | OK | Accepted | Page de paiement |
+| 4111111111111111 | Visa | US 🇺🇸 | Not required | 00 | OK | Accepted | Page de paiement |
+| 5555555555554444 | Mastercard | US 🇺🇸 | Optional | 00 | OK | Accepted | Page de paiement |
+| 5200828282828210 | Mastercard | US 🇺🇸 | Optional | 00 | OK | Accepted | Page de paiement |
+| 5105105105105100 | Mastercard | US 🇺🇸 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000000000003055 | Visa | US 🇺🇸 | Not enrolled | 00 | OK | Accepted | Page de paiement |
+| 4000000760000002 | Visa | BR 🇧🇷 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000001240000000 | Visa | CA 🇨🇦 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000004840000008 | Visa | MX 🇲🇽 | Optional | 00 | OK | Accepted | Page de paiement |
+| 4000000000000077 | Visa | FR 🇫🇷 | Optional | 00 | OK | Captured | API (HPP, TTPOI, TPE, CMS etc) |
+| 4000000000003220 | Visa | US 🇺🇸 | Required | A1 | Must perform 3DS | Refused | Page de paiement |
+| 4000000000000002 | Visa | FR 🇫🇷 | Optional | 05 | Do not honor | Refused | Page de paiement |
+| 4000000000009995 | Visa | FR 🇫🇷 | Optional | 51 | Insufficient fund | Refused | Page de paiement |
+| 4000000000009987 | Visa | FR 🇫🇷 | Optional | 41 | Lost card | Refused | Page de paiement |
+| 4000000000000259 | Visa | FR 🇫🇷 | Optional | 00 | OK | Disputed | API (HPP, TTPOI, TPE, CMS etc) |
+| 4000000000001976 | Visa | FR 🇫🇷 | Optional | 00 | OK | Disputed | API (HPP, TTPOI, TPE, CMS etc) |
+| 4000000000005423 | Visa | FR 🇫🇷 | Optional | 00 | OK | Disputed | API (HPP, TTPOI, TPE, CMS etc) |
+
+## IBAN de test
+
+| IBAN | Pays | Nom | Date de naissance | Code retour | Libellé | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| AT611904300234573201 | AT 🇦🇹 | Otto Normalverbraucher | 1971-02-02 | 00 | OK | Accepted |
+| BE62510007547061 | BE 🇧🇪 | Jef Van Pijperzele | 1972-03-03 | 00 | OK | Accepted |
+| CH2089144321842946678 | CH 🇨🇭 | Leonhard Euler | 1973-04-04 | 00 | OK | Accepted |
+| DE89370400440532013000 | DE 🇩🇪 | Max Mustermann | 1974-05-05 | 00 | OK | Accepted |
+| EE382200221020145685 | EE 🇪🇪 | Friedrich Robert Faehlmann | 1975-06-06 | 00 | OK | Accepted |
+| ES0700120345030000067890 | ES 🇪🇸 | Juan Pérez | 1976-07-07 | 00 | OK | Accepted |
+| FI2112345600000785 | FI 🇫🇮 | Maija Meikäläinen | 1977-08-08 | 00 | OK | Accepted |
+| FR1420041010050500013M02606 | FR 🇫🇷 | Pierre Martin | 1978-09-09 | 00 | OK | Accepted |
+| GB33BUKB20201555555555 | GB 🇬🇧 | John Doe | 1970-01-01 | 00 | OK | Accepted |
+| IE29AIBK93115212345678 | IE 🇮🇪 | John Kilkenny | 1979-10-10 | 00 | OK | Accepted |
+| LT121000011101001000 | LT 🇱🇹 | Jonas Petraitis | 1980-11-11 | 00 | OK | Accepted |
+| LU280019400644750000 | LU 🇱🇺 | Adalbert Boros | 1981-12-12 | 00 | OK | Accepted |
+| IT02A0301926102000000490887 | IT 🇮🇹 | Piero Pers | 1982-01-13 | 00 | OK | Accepted |
+| NL39RABO0300065264 | NL 🇳🇱 | Jan Modaal | 1983-02-14 | 00 | OK | Accepted |
+| NO9386011117947 | NO 🇳🇴 | Peder Aas | 1984-03-15 | 00 | OK | Accepted |
+| PT50000201231234567890154 | PT 🇵🇹 | Jan Kowalski | 1985-04-16 | 00 | OK | Accepted |
+| SE3550000000054910000003 | SE 🇸🇪 | Lisa Svensson | 1986-05-17 | 00 | OK | Accepted |
+| FR9430003000409249176322Z50 | FR 🇫🇷 | Gilles Dupont | 1987-06-18 | 00 | OK | Accepted |
+| FR2990665286926539507769811 | FR 🇫🇷 | Jean Banbois | 1992-11-23 | AC01 | Incorrect Account Number | Refused |
+| FR8191676442817818484578833 | FR 🇫🇷 | Marie-Jeanne Sansbanque | 1993-12-24 | AC04 | Closed Account Number | Refused |
+| FR3083648641551044006702169 | FR 🇫🇷 | Marc Barrer | 1994-01-25 | AC06 | Blocked Account | Refused |
+| FR4200838098473368525032012 | FR 🇫🇷 | Sophie Fontek | 1995-02-26 | AG01 | Transaction Forbidden | Refused |
+| FR7099253427049384102178149 | FR 🇫🇷 | Hector Fauché | 1996-03-27 | AM04 | Insufficient Funds | Refused |
+| FR7240745948453163519978561 | FR 🇫🇷 | Lillianne Sansmandat | 1997-04-28 | MD01 | No Mandate | Refused |
+| FR5533686478441573584650545 | FR 🇫🇷 | Vincent Refusé | 1998-05-29 | MD06 | Refund Request By End Customer | Refused |
+| FR2488294045573706143240475 | FR 🇫🇷 | Eric Indécis | 1999-06-30 | MS02 | Not Specified Reason Customer Generated | Refused |
+| BE08510007547063 | BE 🇧🇪 | Camille Honnête | 1988-07-19 | AM04 | Insufficient Funds | Disputed |
+| ES5000120345030000067892 | ES 🇪🇸 | Pepito Pérez | 1990-09-21 | AC04 | Closed Account Number | Disputed |

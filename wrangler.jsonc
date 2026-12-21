@@ -1,0 +1,16 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "stancer-docs-voila-dev",
+	"compatibility_date": "2026-12-01",
+	// A static-assets Worker (no `main`): every page is prerendered into
+	// dist/client, and an unknown URL gets the prerendered 404 page.
+	"assets": {
+		"directory": "./dist/client",
+		"not_found_handling": "404-page"
+	},
+	"routes": [{ "pattern": "stancer-docs.voila.dev", "custom_domain": true }],
+	"workers_dev": true,
+	"observability": {
+		"enabled": true
+	}
+}

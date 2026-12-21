@@ -1,0 +1,78 @@
+---
+title: 3-D Secure, strong cardholder authentication
+sidebarTitle: 3-D Secure
+description: How Stancer chains 3-D Secure, authorization and capture on the hosted page, the authentication statuses and the test card that requires it.
+sources:
+  - label: API, 3D Secure process
+    href: https://docs.stancer.com/en/API.html#_3d-secure-process-creating-an-online-payment-authorization-capture
+  - label: API, authenticated payment status
+    href: https://docs.stancer.com/en/API.html#authenticated-payment-status
+  - label: API, webhooks
+    href: https://docs.stancer.com/en/API.html#webhooks
+lastVerified: 2026-12-21
+---
+
+With the hosted page, you do not implement 3-D Secure: Stancer opens the cardholder's bank window (SMS code, approval in the banking app), receives the result, then requests authorization. Your job is to **not treat the payment as successful too early**.
+
+## The flow
+
+<Steps>
+<Step title="Server-side creation">
+You create a customer (`POST /v2/customers/`), then a payment intent (`POST /v2/payment_intents/`). To split authorization and charge, pass `capture: false`.
+</Step>
+<Step title="Card entry in the Stancer page">
+The payer enters their card in the hosted page, shown in an iframe or after a redirect.
+</Step>
+<Step title="Authentication with the bank">
+If the card and the bank require it, Stancer opens a 3-D Secure window. The bank sends the result back to Stancer.
+</Step>
+<Step title="Authorization">
+If authentication succeeds, Stancer requests authorization: the bank holds the amount without charging it. The payment intent becomes `authorized`.
+</Step>
+<Step title="Capture">
+Your server checks the status (`GET /v2/payment_intents/{id}`), then captures (`POST /v2/payment_intents/{id}/capture`). See [Capture](/en/guides/capture).
+</Step>
+</Steps>
+
+<Warning>
+**A successful 3-D Secure is not an authorized payment.** If the payer drops off between authentication and authorization, there is nothing to capture and the order must not be confirmed.
+</Warning>
+
+<Warning>
+**A payer who closes the browser right after 3-D Secure** sends you no return, but the payment may stay `authorized`: the funds are held and not captured. Handle this case with [webhooks](/en/guides/webhooks) (`payment.authorized`) rather than the redirect.
+</Warning>
+
+## The `threeds` field
+
+When creating the payment intent, `threeds` is `required` (default) or `none`.
+
+<Undocumented>
+The official guides do not explain what `threeds: "none"` does: when it is accepted, whether it really disables authentication, or what the bank does with an unauthenticated payment (see code `A1` below).
+</Undocumented>
+
+## Authentication statuses
+
+The `status` field of the `auth` object gives the state of the authentication:
+
+| Status | Meaning |
+| --- | --- |
+| `available` | Strong customer authentication is possible |
+| `requested` | A strong authentication is waiting for more information |
+| `attempted` | The customer was redirected to their bank for authentication |
+| `success` | Authentication succeeded, processing can continue |
+| `declined` | Authentication declined |
+| `expired` | The authentication session expired after 6 hours |
+| `failed` | Authentication failed |
+| `unavailable` | Strong authentication is not available for this payment method |
+
+A payment refused for lack of authentication returns code `A1`, "Authentication Required, you must do a 3-D Secure authentication". Other codes are in [Errors and codes](/en/guides/errors).
+
+## Testing
+
+| Card | Behaviour |
+| --- | --- |
+| `4000000000003220` | 3DS **required**: refused with `A1` if authentication is not done |
+| `4000000000003055` | Card not enrolled in 3DS, accepted |
+| `4242424242424242` | 3DS not required, accepted |
+
+Full list: [Test data](/en/guides/test-data).

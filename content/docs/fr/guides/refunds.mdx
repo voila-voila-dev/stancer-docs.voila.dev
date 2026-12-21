@@ -1,0 +1,83 @@
+---
+title: Rembourser un paiement, en totalité ou en partie
+sidebarTitle: Remboursement
+description: Les routes de remboursement de l'API v2, le remboursement partiel et les statuts d'un remboursement.
+sources:
+  - label: Remboursements
+    href: https://docs.stancer.com/fr/Concepts/Refunds.html
+  - label: Spécification OpenAPI officielle
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+Stancer permet deux remboursements : **total** (tout le montant de l'achat) ou **partiel** (une partie, par exemple pour un geste commercial).
+
+<Undocumented>
+La page officielle Remboursements renvoie, pour l'API, vers une section « Remboursements » de la documentation technique qui **n'existe pas** dans la page API v2. Ce guide s'appuie donc sur la seule spécification OpenAPI : les routes et leurs champs sont sûrs, leur comportement exact ne l'est pas.
+</Undocumented>
+
+## Les routes
+
+La spécification propose deux façons de rembourser :
+
+| Route | Corps | Obligatoire |
+| --- | --- | --- |
+| `POST /v2/refunds/` | `payment`, `amount` | `payment` |
+| `POST /v2/payment_intents/{id}/refund` | `amount` | aucun champ |
+
+Les deux champs `amount` sont des entiers entre 0 et 4 294 967 295.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/refunds/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
+  -d '{"payment": "paym_xxx", "amount": 50}'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/refunds/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": crypto.randomUUID(),
+  },
+  body: JSON.stringify({ payment: "paym_xxx", amount: 50 }),
+});
+const refund = await response.json();
+```
+
+</CodeGroup>
+
+<Undocumented>
+- **Sans `amount`** : la spécification le rend facultatif, sans dire si son absence déclenche un remboursement total.
+- **Quelle route choisir** : rien n'explique quand passer par `/v2/refunds/` ou par `/v2/payment_intents/{id}/refund`. Il existe aussi `/v2/payments/{id}/refund` et `/v2/checkout/{id}/refund`.
+- **Plusieurs remboursements partiels** sur un même paiement : non décrit.
+</Undocumented>
+
+Pour lister les remboursements d'un paiement : `GET /v2/payment_intents/{id}/refunds` ou `GET /v2/payments/{id}/refunds`.
+
+## Statuts d'un remboursement
+
+| Statut (API) | Libellé Espace Client | Sens |
+| --- | --- | --- |
+| `to_refund` | À rembourser | Remboursement exécuté dans les 24 heures |
+| `awaiting_approval` | En attente de validation | Vérification manuelle, exigée pour les gros montants : peut prendre quelques jours |
+| `refund_sent` | Remboursement envoyé | En cours d'exécution |
+| `refunded` | Remboursé | Le payeur est remboursé |
+| `payment_canceled` | Paiement annulé | Le paiement d'origine a été annulé |
+| `failed` | Echoué | Le remboursement a échoué |
+| `not_honored` | Non honoré | La banque du payeur a refusé le remboursement |
+
+Les valeurs de la colonne « API » viennent de l'enum `RefundStatus` de la spécification ; la correspondance avec les libellés de l'Espace Client est la nôtre, faite sur le sens, la doc officielle ne la donne pas.
+
+<Note>
+Un paiement en `capture_sent` ne peut pas encore être remboursé : il faut attendre la fin de la capture (statuts de paiement, [Capture](/guides/capture)).
+</Note>
+
+## Hors API
+
+Depuis l'Espace Client (pages Paiements ou Clients, bouton « Rembourser ») ou avec le terminal Stancer et votre carte commerçant. Le détail est dans la page officielle.

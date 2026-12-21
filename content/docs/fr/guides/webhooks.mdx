@@ -1,0 +1,151 @@
+---
+title: Recevoir les webhooks et vérifier leur signature
+sidebarTitle: Webhooks
+description: Déclarer un endpoint, répondre correctement, vérifier la signature HMAC SHA256, connaître les événements et les limites de livraison.
+sources:
+  - label: API, webhooks
+    href: https://docs.stancer.com/fr/API.html#webhooks
+  - label: Spécification OpenAPI officielle
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+Les webhooks permettent à Stancer de vous prévenir pendant le parcours de paiement, sans dépendre du retour du navigateur. Ils sont aujourd'hui **synchrones** : l'événement est envoyé dans le flux de paiement, et vous agissez avant qu'il continue.
+
+## Pourquoi en avoir besoin
+
+Le payeur peut fermer son navigateur **après** l'autorisation et avant de revenir sur votre site. La banque a réservé les fonds, mais vous n'avez reçu aucune redirection. Le webhook `payment.authorized` vous permet de capturer et de finaliser la commande quand même.
+
+Le parcours avec webhooks, d'après la doc officielle :
+
+1. Stancer redirige le payeur vers votre site.
+2. Stancer envoie le webhook `payment.authorized`.
+3. Vous recevez l'événement et demandez la capture.
+4. Stancer effectue la capture.
+5. Stancer envoie le webhook `payment.to_captured`.
+6. Vous recevez la confirmation et finalisez la commande.
+
+## Déclarer l'endpoint
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/webhooks/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.org/stancer/webhooks/"}'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/webhooks/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ url: "https://example.org/stancer/webhooks/" }),
+});
+const { id, secret } = await response.json(); // we_xxx, secret
+```
+
+</CodeGroup>
+
+Seul `url` est obligatoire ; `enabled` vaut `true` par défaut. Conservez le `secret` renvoyé (dans un gestionnaire de secrets, jamais dans le code).
+
+## Répondre à un événement
+
+Stancer envoie un `POST` sur votre URL. Votre endpoint doit :
+
+- présenter un **certificat HTTPS valide** ;
+- répondre **`200 OK`** ou **`204 No Content`**.
+
+Tout autre code est une erreur : l'événement est renvoyé avec un délai croissant, **15 tentatives sur environ un jour et demi** (de 15 secondes pour la première à environ 1 jour 11 h 31 au total), puis abandonné.
+
+Le corps de l'événement :
+
+```json
+{
+  "id": "evt_xxx",
+  "type": "<object_type>.<event>",
+  "data": {}
+}
+```
+
+`data` contient le même objet que `GET /v2/<object_type>/<object_id>`.
+
+## Vérifier la signature
+
+Chaque requête est signée avec le `secret` de l'endpoint. La signature est un **HMAC SHA256** de `<timestamp>.<corps de la requête>`, transmise dans l'en-tête **`Stancer-Signature`**, sous la forme `t=<timestamp>,v1=<signature>`.
+
+Voici la version TypeScript de l'exemple Python officiel :
+
+```ts title="verify-stancer-signature.ts"
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+const MAX_AGE_SECONDS = 60;
+
+/** Throws unless `signatureHeader` is a fresh, valid `v1` signature of `rawBody`. */
+export function verifyStancerSignature(
+  secret: string, // hex, as returned when the endpoint was created
+  rawBody: string, // the request body exactly as received
+  signatureHeader: string, // the Stancer-Signature header
+  nowSeconds = Math.floor(Date.now() / 1000),
+): void {
+  const parts = new Map(
+    signatureHeader.split(",").map((part) => {
+      const [key = "", value = ""] = part.split("=");
+      return [key, value] as const;
+    }),
+  );
+  const timestamp = Number(parts.get("t"));
+  const expected = parts.get("v1");
+  if (!Number.isInteger(timestamp) || !expected) {
+    throw new Error("Malformed signature");
+  }
+  if (nowSeconds - timestamp > MAX_AGE_SECONDS) {
+    throw new Error("Expired signature");
+  }
+  const computed = createHmac("sha256", Buffer.from(secret, "hex"))
+    .update(`${timestamp}.${rawBody}`)
+    .digest("hex");
+  const valid =
+    computed.length === expected.length &&
+    timingSafeEqual(Buffer.from(computed), Buffer.from(expected));
+  if (!valid) {
+    throw new Error("Invalid signature");
+  }
+}
+```
+
+Trois règles de la doc officielle :
+
+- Refusez un timestamp trop ancien (par exemple plus d'**1 minute**), contre le rejeu.
+- Seules les signatures `v1` existent aujourd'hui, mais votre code doit accepter **plusieurs versions** dans le même en-tête et ignorer celles qu'il ne connaît pas.
+- Validez avec la **version la plus haute** que vous savez vérifier.
+
+## Événements disponibles
+
+| Objet | Événements |
+| --- | --- |
+| `customer` | `created`, `deleted` |
+| `card` | `created` |
+| `mandate` | `created`, `signed` |
+| `payment_intent` | `created`, `updated`, `authorized`, `captured`* |
+| `payment` | `created`, `updated`, `authorized`, `succeeded`, `captured`*, `refused`, `disputed`* |
+| `product` | `created`, `updated`, `deleted` |
+| `price` | `created`, `updated`, `deleted` |
+| `refund` | `created` |
+| `subscription` | `created`, `updated`, `deleted`, `past_due`, `unpaid`*, `canceled`, `resumed` |
+
+\* « mode asynchrone : pas encore disponible » selon la doc officielle.
+
+<Danger>
+Les webhooks sont fournis **au mieux** (« best effort »). Rien ne garantit leur **livraison** (un événement peut ne jamais arriver), leur **délai** (de quelques secondes à plusieurs heures) ni leur **unicité** (un événement peut arriver plusieurs fois). Dédoublonnez sur `id` et revérifiez l'état par l'API avant toute action définitive.
+</Danger>
+
+<Undocumented>
+- Le parcours officiel cite l'événement `payment.to_captured`, absent de la liste des événements.
+- Les événements marqués « mode asynchrone : pas encore disponible » ne sont pas expliqués : on ne sait pas s'ils sont envoyés aujourd'hui.
+- L'exemple officiel de création d'endpoint n'envoie pas de clé API ; la spécification exige une authentification sur toutes les routes, ce guide l'ajoute.
+- Les objets `product` et `price` ont des événements mais aucune route dans la spécification v2 ; `subscription` n'y est accessible qu'en lecture, par `GET /v2/customers/{id}/subscriptions`.
+</Undocumented>

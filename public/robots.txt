@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://stancer-docs.voila.dev/sitemap.xml

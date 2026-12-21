@@ -1,0 +1,64 @@
+---
+title: Stancer developer documentation, made readable
+sidebarTitle: Home
+description: Integrate the Stancer API v2, the French payment processor of the iliad group, with use-case guides, a complete reference and copy-ready examples.
+sources:
+  - label: Official Stancer documentation (API v2)
+    href: https://docs.stancer.com/en/Introduction.html
+  - label: Official OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+This site reorganizes the official documentation of the **Stancer API v2** for a developer who wants to take a first payment fast, then find a precise answer without rereading everything.
+
+<Note title="What this site is, and is not">
+An **unofficial** documentation, written only from the public pages of [docs.stancer.com](https://docs.stancer.com/) and their OpenAPI specification. Nothing is added: when the source is silent or contradicts itself, a "Not officially documented" callout says so instead of guessing. When in doubt, the official docs prevail.
+</Note>
+
+## Where to start
+
+<CardGroup cols={2}>
+  <Card title="5-minute quickstart" href="/en/quickstart">
+    Test key, first payment, first webhook.
+  </Card>
+  <Card title="API reference" href="/api/">
+    The 78 endpoints of v2, with parameters, responses and curl and TypeScript examples.
+  </Card>
+</CardGroup>
+
+## Guides by use case
+
+<CardGroup cols={2}>
+  <Card title="Card payment" href="/en/guides/card-payment">
+    The payment page hosted by Stancer, from creation to redirect.
+  </Card>
+  <Card title="3-D Secure" href="/en/guides/3d-secure">
+    Strong cardholder authentication, its statuses and its traps.
+  </Card>
+  <Card title="Capture" href="/en/guides/capture">
+    Authorize first, charge later.
+  </Card>
+  <Card title="Refunds" href="/en/guides/refunds">
+    Full or partial, through the API.
+  </Card>
+  <Card title="SEPA Direct Debit" href="/en/guides/sepa-direct-debit">
+    Mandate created by Stancer or imported.
+  </Card>
+  <Card title="Webhooks" href="/en/guides/webhooks">
+    Receive events and verify their signature.
+  </Card>
+  <Card title="Idempotency" href="/en/guides/idempotency">
+    Retry a request without charging twice.
+  </Card>
+  <Card title="Errors and codes" href="/en/guides/errors">
+    HTTP errors, statuses and bank response codes.
+  </Card>
+</CardGroup>
+
+## The essentials in four lines
+
+- API URL: `https://api.stancer.com`, over TLS 1.2, HTTP/1.1 and HTTP/2.
+- Authentication: HTTP Basic, the API key as username, **empty password**.
+- Keys: `stest_…` for test, `sprod_…` for live, on the same API.
+- Test data (cards and IBANs) triggers every possible response: [see the list](/en/guides/test-data).

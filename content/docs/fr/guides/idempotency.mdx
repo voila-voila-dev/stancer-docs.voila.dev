@@ -1,0 +1,76 @@
+---
+title: Rejouer une requête sans payer deux fois
+sidebarTitle: Idempotence
+description: L'en-tête Idempotency-Key, ses deux règles, les réponses de l'API selon le moment du rejeu et ses limites de 24 heures.
+sources:
+  - label: API, idempotence des appels
+    href: https://docs.stancer.com/fr/API.html#idempotence-des-appels
+lastVerified: 2026-12-21
+---
+
+Une coupure réseau peut interrompre votre requête **alors que l'API continue de l'exécuter**. Si vous la renvoyez, vous risquez deux payment intents ou deux captures. L'en-tête `Idempotency-Key` garantit que l'opération n'est **exécutée qu'une fois**, quel que soit le nombre d'envois avec la même clé.
+
+L'en-tête est **facultatif** et accepté sur toutes les requêtes autres que `GET`. La doc officielle recommande de l'utiliser sur tout endpoint à effet financier : création de payment intent, capture, remboursement.
+
+## Envoyer une clé
+
+Générez un identifiant unique **avant** le premier envoi (un UUID v4 convient) et réutilisez-le à chaque nouvel essai.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
+  -d '{"amount": 100, "currency": "eur", "customer": "cust_xxx"}'
+```
+
+```ts title="TypeScript"
+const idempotencyKey = crypto.randomUUID(); // generated once per operation
+
+async function createPaymentIntent() {
+  return fetch("https://api.stancer.com/v2/payment_intents/", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey, // the same key on every retry
+    },
+    body: JSON.stringify({ amount: 100, currency: "eur", customer: "cust_xxx" }),
+  });
+}
+```
+
+</CodeGroup>
+
+## Les deux règles
+
+- **Stable** : tous les renvois d'une même opération utilisent la **même** clé.
+- **Unique par opération** : une nouvelle opération exige une **nouvelle** clé.
+
+## Ce que répond l'API
+
+| Situation | Réponse |
+| --- | --- |
+| Clé jamais vue | L'opération s'exécute. Sa réponse complète (statut, en-têtes, corps) est conservée **24 heures** |
+| Clé connue, opération en cours | `409 Conflict` |
+| Clé connue, opération terminée | La réponse conservée, à l'identique, sans réexécution |
+
+Le `409` a ce corps :
+
+```json
+{
+  "detail": "Duplicated request detected, previous one still in progress, retry later"
+}
+```
+
+Sur un `409`, réessayez plus tard avec un délai croissant (backoff exponentiel) : une fois la première requête terminée, vous recevez sa réponse.
+
+<Danger>
+**Une erreur est conservée aussi.** Si la première réponse était un `422` (corps invalide), chaque renvoi avec la même clé renvoie le même `422`. Pour retenter l'**opération**, corrigez le corps **et** générez une nouvelle clé.
+</Danger>
+
+<Danger>
+**Au-delà de 24 heures**, la clé est oubliée et un renvoi tardif devient une nouvelle opération. Si vos reprises peuvent dépasser ce délai (file d'attente, traitement par lots), dédoublonnez de votre côté.
+</Danger>

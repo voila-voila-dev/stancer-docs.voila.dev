@@ -1,0 +1,127 @@
+---
+title: Card payment with the hosted page
+sidebarTitle: Card payment
+description: Create a payment intent, attach a customer, then send the payer to the Stancer payment page by redirect or in an iframe.
+sources:
+  - label: API, through integrated payment page
+    href: https://docs.stancer.com/en/API.html#through-integrated-payment-page
+  - label: Implementation of the services, integration methods
+    href: https://docs.stancer.com/en/GetStarted.html
+  - label: Payments, payment methods
+    href: https://docs.stancer.com/en/Concepts/Payments.html
+lastVerified: 2026-12-21
+---
+
+The hosted payment page is the shortest path: Stancer shows the card form and handles 3-D Secure and card data security. The card number never reaches you.
+
+## Pick your integration
+
+| Mode | Integration time | Personalisation | Skills |
+| --- | --- | --- | --- |
+| Paylink | None | Low | None |
+| CMS module | Low (under a day) | Low | None |
+| Redirect | Low (under a day) | Low | Moderate |
+| Iframe | Depends on your skills | High | Advanced |
+| Full API | Depends on your skills | High | Advanced |
+
+This guide covers **redirect** and **iframe**, which rely on the same page. In Full API you send the card data yourself: the official docs state that PCI DSS certification is then required above a certain volume.
+
+## 1. Create the customer (optional)
+
+Attaching the payment to a customer lets you find it in the User Area.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/customers/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Foo Bar", "email": "foo.bar@example.org"}'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/customers/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ name: "Foo Bar", email: "foo.bar@example.org" }),
+});
+const customer = await response.json(); // { id: "cust_xxx", … }
+```
+
+</CodeGroup>
+
+## 2. Create the payment intent
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 100,
+    "currency": "eur",
+    "customer": "cust_xxx",
+    "description": "Test payment",
+    "methods_allowed": ["card"]
+  }'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/payment_intents/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    amount: 100,
+    currency: "eur",
+    customer: "cust_xxx",
+    description: "Test payment",
+    methods_allowed: ["card"],
+  }),
+});
+const paymentIntent = await response.json(); // { id: "pi_xxx", url: "https://payment.stancer.com/…", … }
+```
+
+</CodeGroup>
+
+The useful creation fields, according to the specification:
+
+| Field | Type | Default | Role |
+| --- | --- | --- | --- |
+| `amount` | integer, **required** | | Amount |
+| `currency` | `eur`, `aud`, `cad`, `chf`, `dkk`, `gbp`, `nok`, `pln`, `sek`, `usd` | `eur` | Currency |
+| `customer` | string | | A `cust_xxx` ID |
+| `methods_allowed` | array | `["card", "sepa"]` | Methods offered on the page |
+| `capture` | boolean | `true` | `false` to authorize without charging ([capture guide](/en/guides/capture)) |
+| `threeds` | `required` or `none` | `required` | See [3-D Secure](/en/guides/3d-secure) |
+| `order_id`, `unique_id`, `description` | string | | Your references |
+| `return_url` | string | | See the callout below |
+
+The full schema is in the [API reference](/api/).
+
+## 3. Send the payer to the page
+
+The page URL is in the `url` field of the response.
+
+- **Redirect**: send the payer's browser to `url`.
+- **Iframe**: load `url` in an iframe on your page. After 3-D Secure and authorization, the page tells your parent page through a `postMessage`.
+
+<Undocumented>
+- **The page address**: the official text announces `https://payment.stancer.com/pi_xxx`, but its own example returns `https://payment.stancer.com/payment_intents/pi_xxx`. Always read the `url` field instead of building the address yourself.
+- **The iframe's `postMessage`**: its content and format are not described.
+- **`return_url`**: the field exists in the specification, but no page explains when, or with which parameters, the payer is sent back to it.
+</Undocumented>
+
+## 4. Confirm the payment on the server
+
+Do not trust the browser's return: the payer may close the tab. Check the status on the server with `GET /v2/payment_intents/{id}`, or better, listen to [webhooks](/en/guides/webhooks).
+
+<Warning>
+An `authorized` payment is not charged yet. If you created the intent with `capture: false`, or if the flow was interrupted after authorization, you need to [capture](/en/guides/capture) it.
+</Warning>

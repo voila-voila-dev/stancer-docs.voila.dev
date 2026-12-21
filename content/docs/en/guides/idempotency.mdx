@@ -1,0 +1,76 @@
+---
+title: Retry a request without charging twice
+sidebarTitle: Idempotency
+description: The Idempotency-Key header, its two rules, the API's answers depending on when you retry, and its 24-hour limit.
+sources:
+  - label: API, idempotency of requests
+    href: https://docs.stancer.com/en/API.html#idempotency-of-requests
+lastVerified: 2026-12-21
+---
+
+A network drop may interrupt your request **while the API keeps executing it**. If you send it again, you risk two payment intents or two captures. The `Idempotency-Key` header guarantees the operation is **executed only once**, however many times you send it with the same key.
+
+The header is **optional** and accepted on every request other than `GET`. The official docs recommend it on any endpoint with a financial effect: payment intent creation, capture, refund.
+
+## Send a key
+
+Generate a unique identifier **before** the first attempt (a UUID v4 works) and reuse it on every retry.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/payment_intents/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
+  -d '{"amount": 100, "currency": "eur", "customer": "cust_xxx"}'
+```
+
+```ts title="TypeScript"
+const idempotencyKey = crypto.randomUUID(); // generated once per operation
+
+async function createPaymentIntent() {
+  return fetch("https://api.stancer.com/v2/payment_intents/", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey, // the same key on every retry
+    },
+    body: JSON.stringify({ amount: 100, currency: "eur", customer: "cust_xxx" }),
+  });
+}
+```
+
+</CodeGroup>
+
+## The two rules
+
+- **Stable**: every retry of the same operation uses the **same** key.
+- **Unique per operation**: a new operation requires a **new** key.
+
+## What the API answers
+
+| Situation | Answer |
+| --- | --- |
+| Key never seen | The operation runs. Its full response (status, headers, body) is kept for **24 hours** |
+| Known key, operation in progress | `409 Conflict` |
+| Known key, operation completed | The stored response, as is, without running again |
+
+The `409` has this body:
+
+```json
+{
+  "detail": "Duplicated request detected, previous one still in progress, retry later"
+}
+```
+
+On a `409`, retry later with a growing delay (exponential backoff): once the first request has finished, you receive its response.
+
+<Danger>
+**An error is stored too.** If the first response was a `422` (invalid body), every retry with the same key returns the same `422`. To retry the **operation**, fix the body **and** generate a new key.
+</Danger>
+
+<Danger>
+**After 24 hours**, the key is forgotten and a late retry becomes a new operation. If your recovery can take longer (queue, batch processing), deduplicate on your side.
+</Danger>

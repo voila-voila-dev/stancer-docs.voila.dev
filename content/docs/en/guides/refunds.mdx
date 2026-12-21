@@ -1,0 +1,83 @@
+---
+title: Refund a payment, fully or partially
+sidebarTitle: Refunds
+description: The refund routes of API v2, partial refunds and the statuses of a refund.
+sources:
+  - label: Refunds
+    href: https://docs.stancer.com/en/Concepts/Refunds.html
+  - label: Official OpenAPI specification
+    href: https://docs.stancer.com/api/openapi.json
+lastVerified: 2026-12-21
+---
+
+Stancer allows two kinds of refund: **full** (the whole purchase amount) or **partial** (part of it, for example as a goodwill gesture).
+
+<Undocumented>
+For the API, the official Refunds page links to a "Refunds" section of the technical documentation that **does not exist** in the API v2 page. This guide therefore relies on the OpenAPI specification alone: the routes and their fields are certain, their exact behaviour is not.
+</Undocumented>
+
+## The routes
+
+The specification offers two ways to refund:
+
+| Route | Body | Required |
+| --- | --- | --- |
+| `POST /v2/refunds/` | `payment`, `amount` | `payment` |
+| `POST /v2/payment_intents/{id}/refund` | `amount` | no field |
+
+Both `amount` fields are integers between 0 and 4,294,967,295.
+
+<CodeGroup>
+
+```bash title="curl"
+curl https://api.stancer.com/v2/refunds/ \
+  -u stest_xxx: \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 7f2b6a4c-1a2b-4e8f-9c3d-4f6a2b1c0d00" \
+  -d '{"payment": "paym_xxx", "amount": 50}'
+```
+
+```ts title="TypeScript"
+const response = await fetch("https://api.stancer.com/v2/refunds/", {
+  method: "POST",
+  headers: {
+    Authorization: `Basic ${btoa(`${process.env.STANCER_API_KEY}:`)}`,
+    "Content-Type": "application/json",
+    "Idempotency-Key": crypto.randomUUID(),
+  },
+  body: JSON.stringify({ payment: "paym_xxx", amount: 50 }),
+});
+const refund = await response.json();
+```
+
+</CodeGroup>
+
+<Undocumented>
+- **Without `amount`**: the specification makes it optional, without saying whether leaving it out triggers a full refund.
+- **Which route to use**: nothing explains when to go through `/v2/refunds/` or `/v2/payment_intents/{id}/refund`. There are also `/v2/payments/{id}/refund` and `/v2/checkout/{id}/refund`.
+- **Several partial refunds** on the same payment: not described.
+</Undocumented>
+
+To list a payment's refunds: `GET /v2/payment_intents/{id}/refunds` or `GET /v2/payments/{id}/refunds`.
+
+## Refund statuses
+
+| Status (API) | User Area label | Meaning |
+| --- | --- | --- |
+| `to_refund` | To refund | Refund executed within the next 24 hours |
+| `awaiting_approval` | Waiting approval | Manual check, required for large amounts: may take a few days |
+| `refund_sent` | Refund sent | Being executed |
+| `refunded` | Refunded | The payer was refunded |
+| `payment_canceled` | Payment canceled | The original payment was cancelled |
+| `failed` | Failed | The refund failed |
+| `not_honored` | Not Honored | The payer's bank refused the refund |
+
+The "API" column comes from the specification's `RefundStatus` enum; the mapping to the User Area labels is ours, made on meaning, as the official docs do not give it.
+
+<Note>
+A payment in `capture_sent` cannot be refunded yet: wait for the capture to end (payment statuses, [Capture](/en/guides/capture)).
+</Note>
+
+## Outside the API
+
+From the User Area (Payments or Customers pages, "Refund" button) or with the Stancer terminal and your merchant card. Details are on the official page.
